@@ -1,0 +1,60 @@
+// Arquivo prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  patternLock  String?  @map("pattern_lock")
+  primaryGoal  String?  @map("primary_goal")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  categories   Category[]
+  transactions Transaction[]
+
+  @@map("users")
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  userId      String?  @map("user_id") // Nullable para categorias padrão do sistema
+  name        String
+  icon        String
+  color       String
+  isEssential Boolean  @default(true) @map("is_essential")
+  budgetLimit Decimal? @map("budget_limit")
+
+  user         User?         @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+
+  @@map("categories")
+}
+
+model Transaction {
+  id               String   @id @default(uuid())
+  userId           String   @map("user_id")
+  categoryId       String   @map("category_id")
+  type             String   // "INCOME" ou "EXPENSE"
+  amount           Decimal
+  originalCurrency String   @default("BRL") @map("original_currency")
+  description      String
+  date             DateTime
+  isRecurring      Boolean  @default(false) @map("is_recurring")
+  locationName     String?  @map("location_name")
+  travelCity       String?  @map("travel_city")
+  splitWithCount   Int      @default(1) @map("split_with_count")
+
+  user     User     @relation(fields: [userId], references: [id])
+  category Category @relation(fields: [categoryId], references: [id])
+
+  @@map("transactions")
+}

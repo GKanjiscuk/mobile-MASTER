@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: bitnami/postgresql:latest
+    container_name: master_db
+    restart: always
+    environment:
+      - POSTGRESQL_USERNAME=master_user
+      - POSTGRESQL_PASSWORD=master_password
+      - POSTGRESQL_DATABASE=master_finances
+    ports:
+      - "5432:5432"
+    volumes:
+      - master_pg_data:/bitnami/postgresql
+
+volumes:
+  master_pg_data:
