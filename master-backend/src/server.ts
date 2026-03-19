@@ -1,43 +1,19 @@
-import 'dotenv/config'; // Garante que o Node leia as senhas do arquivo .env
+import 'dotenv/config';
 import Fastify from 'fastify';
-import { PrismaClient } from '@prisma/client';
-import pg from 'pg';
-import { PrismaPg } from '@prisma/adapter-pg';
-
-const { Pool } = pg;
-
-// 1. Configura a conexão com o PostgreSQL usando o driver nativo
-const connectionString = process.env.DATABASE_URL;
-const pool = new Pool({ connectionString });
-
-// 2. Envolve a conexão no Adapter do Prisma
-const adapter = new PrismaPg(pool);
-
-// 3. Inicializa o Prisma passando o adapter (Isto é obrigatório no Prisma 7!)
-const prisma = new PrismaClient({ adapter });
+import fastifyJwt from '@fastify/jwt';
+import { userRoutes } from './routes/UserRoutes.js';
+import { authRoutes } from './routes/AuthRoutes.js';
+import { categoryRoutes } from './routes/CategoryRoutes.js';
+import { transactionRoutes } from './routes/TransactionRoutes.js';
 
 const app = Fastify({ logger: true });
 
-// Rota 1: Health Check
-app.get('/ping', async (request, reply) => {
-  return { status: 'ok', project: 'MASTER API rodando com sucesso! 🚀' };
-});
+app.register(fastifyJwt, { secret: 'supersecret_master_key_2026' });
 
-// Rota 2: Busca de Usuários no Banco
-app.get('/users', async (request, reply) => {
-  const users = await prisma.user.findMany();
-  return { total: users.length, users };
-});
-
-app.post('/users', async (request, reply) => {
-  try{
-    const {name, email, password, primaryGoal} = request.body as any;
-
-  }catch (error) {
-    console.error('Erro ao criar usuário:', error);
-    return reply.status(500).send({ error: 'Erro ao criar usuário' });
-  }
-});
+app.register(userRoutes);
+app.register(authRoutes);
+app.register(categoryRoutes);
+app.register(transactionRoutes);
 
 const start = async () => {
   try {
