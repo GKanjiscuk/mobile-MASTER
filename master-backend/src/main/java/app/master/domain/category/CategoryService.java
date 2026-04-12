@@ -39,6 +39,7 @@ public class CategoryService {
                 .isEssential(dto.isEssential())
                 .budgetLimit(dto.budgetLimit())
                 .user(loggedUser)
+                .active(true)
                 .build();
 
         Category savedCategory = categoryRepository.save(category);
@@ -71,7 +72,11 @@ public class CategoryService {
         Category category = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new RuntimeException("Categoria não encontrada"));
 
-        if (category.getUser() != null && !category.getUser().getEmail().equals(loggedUser.getEmail())) {
+        if (category.getUser() == null) {
+            throw new RuntimeException("Acesso negado: Categorias padrão do sistema não podem ser excluídas.");
+        }
+
+        if (!category.getUser().getEmail().equals(loggedUser.getEmail())) {
             throw new RuntimeException("Acesso negado: Esta categoria não pertence a você.");
         }
 

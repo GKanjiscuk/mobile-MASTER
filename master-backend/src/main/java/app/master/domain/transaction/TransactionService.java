@@ -11,6 +11,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class TransactionService {
@@ -62,5 +63,18 @@ public class TransactionService {
                 .toList();
     }
 
+    @Transactional
+    public void deleteTransaction(UUID id) {
+        User loggedUser = getAuthenticatedUser();
+
+        Transaction transaction = transactionRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Transação não encontrada"));
+
+        if (!transaction.getUser().getEmail().equals(loggedUser.getEmail())) {
+            throw new RuntimeException("Acesso negado: Esta transação não pertence a você.");
+        }
+
+        transactionRepository.delete(transaction); // Aqui pode ser Hard Delete mesmo!
+    }
     // criar transação -> procurar categoria -> verifica usuario -> montar transação com infos do front -> salva
 }

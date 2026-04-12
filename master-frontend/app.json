@@ -1,13 +1,17 @@
 {
   "expo": {
-    "name": "MASTER",
-    "slug": "MASTER",
+    "name": "master-frontend",
+    "slug": "master-frontend",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "master",
+    "scheme": "masterfrontend",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "backgroundColor": "#0D0D0D",
+    "androidNavigationBar": {
+      "backgroundColor": "#0D0D0D"
+    },
     "ios": {
       "supportsTablet": true
     },
@@ -38,7 +42,8 @@
             "backgroundColor": "#000000"
           }
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

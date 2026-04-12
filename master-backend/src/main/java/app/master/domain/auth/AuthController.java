@@ -35,9 +35,11 @@ public class AuthController {
         var usernamePassword = new UsernamePasswordAuthenticationToken(data.email(), data.password());
         var auth = this.authenticationManager.authenticate(usernamePassword);
 
-        var token = tokenService.generateToken((User) auth.getPrincipal());
+        User user = (User) auth.getPrincipal();
 
-        return ResponseEntity.ok(new AuthResponseDTO(token));
+        var token = tokenService.generateToken(user);
+
+        return ResponseEntity.ok(new AuthResponseDTO(token, user.getName()));
     }
 
     @PostMapping("/register")

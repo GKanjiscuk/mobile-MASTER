@@ -4,5 +4,6 @@ public enum PrimaryGoal {
     PAY_DEBTS,
     CONTROL_SPEND,
     SAVE_FOR_SOMETHING,
-    INVESTMENT
+    INVESTMENT,
+    OTHER
 }
