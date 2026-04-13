@@ -4,6 +4,7 @@ import Svg, { Line } from 'react-native-svg';
 
 interface PatternUnlockProps {
   onComplete: (pattern: number[]) => void;
+  containerSize?: number;
 }
 
 const CONTAINER_SIZE = 280; 

@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class TransactionConverter {
 
-    // 1. Model -> DTO
     public TransactionResponseDTO toResponseDTO(Transaction t) {
         return new TransactionResponseDTO(
                 t.getId(),
@@ -18,6 +17,7 @@ public class TransactionConverter {
                 t.getDescription(),
                 t.getDate(),
                 t.getOriginalCurrency(),
+                t.getOriginalAmount(),
                 t.getIsRecurring(),
                 t.getLocationName(),
                 t.getTravelCity(),
@@ -25,11 +25,11 @@ public class TransactionConverter {
                 t.getCategory().getId(),
                 t.getCategory().getName(),
                 t.getCategory().getIcon(),
-                t.getCategory().getColor()
+                t.getCategory().getColor(),
+                t.getCategory().getIsEssential()
         );
     }
 
-    // 2. DTO -> Model
     public Transaction toEntity(TransactionRequestDTO dto, User user, Category category) {
         return Transaction.builder()
                 .type(dto.type())
@@ -37,6 +37,7 @@ public class TransactionConverter {
                 .description(dto.description())
                 .date(dto.date())
                 .originalCurrency(dto.originalCurrency())
+                .originalAmount(dto.originalAmount())
                 .isRecurring(dto.isRecurring() != null ? dto.isRecurring() : false)
                 .locationName(dto.locationName())
                 .travelCity(dto.travelCity())

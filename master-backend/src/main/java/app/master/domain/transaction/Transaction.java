@@ -34,6 +34,9 @@ public class Transaction {
     @Column(name = "original_currency", length = 3)
     private String originalCurrency;
 
+    @Column(name = "original_amount", precision = 19, scale = 2)
+    private BigDecimal originalAmount;
+
     @Column
     private String description;
 

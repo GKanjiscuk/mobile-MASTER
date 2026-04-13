@@ -22,13 +22,15 @@ public record TransactionRequestDTO(
         @NotNull(message = "A data é obrigatória")
         LocalDateTime date,
 
-        String originalCurrency, // moeda original da transação -> registro com conversão automatica
+        String originalCurrency,
 
-        Boolean isRecurring, // para serviços de assinatura
+        BigDecimal originalAmount,
+
+        Boolean isRecurring,
 
         String locationName,
 
-        String travelCity, // para a feature de modo viagem
+        String travelCity,
 
         Integer splitWithCount,
 

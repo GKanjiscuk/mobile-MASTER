@@ -29,6 +29,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleEmailExists(EmailAlreadyExistsException ex) {
         Map<String, String> error = new HashMap<>();
         error.put("error", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(error); // 409 Conflict
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
 }

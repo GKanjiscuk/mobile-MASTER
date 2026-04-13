@@ -51,7 +51,7 @@ export function CustomAlert({
                 {message}
               </Text>
 
-              {/* Se for modo de confirmação, mostra 2 botões. Se não, mostra 1. */}
+              
               {type === 'confirm' ? (
                 <View className="flex-row gap-3 w-full">
                   <TouchableOpacity 

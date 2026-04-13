@@ -13,14 +13,14 @@ public record TransactionResponseDTO(
         String description,
         LocalDateTime date,
         String originalCurrency,
+        BigDecimal originalAmount,
         Boolean isRecurring,
         String locationName,
         String travelCity,
         Integer splitWithCount,
         UUID categoryId,
-
-        //infos da categoria para facilitar exibição no front
         String categoryName,
         String categoryIcon,
-        String categoryColor
+        String categoryColor,
+        Boolean categoryIsEssential
 ) {}

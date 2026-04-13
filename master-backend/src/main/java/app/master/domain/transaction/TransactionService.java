@@ -74,7 +74,7 @@ public class TransactionService {
             throw new RuntimeException("Acesso negado: Esta transação não pertence a você.");
         }
 
-        transactionRepository.delete(transaction); // Aqui pode ser Hard Delete mesmo!
+        transactionRepository.delete(transaction);
     }
     // criar transação -> procurar categoria -> verifica usuario -> montar transação com infos do front -> salva
 }

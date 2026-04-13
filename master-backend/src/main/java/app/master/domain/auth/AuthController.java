@@ -39,7 +39,7 @@ public class AuthController {
 
         var token = tokenService.generateToken(user);
 
-        return ResponseEntity.ok(new AuthResponseDTO(token, user.getName()));
+        return ResponseEntity.ok(new AuthResponseDTO(token, user.getName(), user.getMonthlyIncome()));
     }
 
     @PostMapping("/register")

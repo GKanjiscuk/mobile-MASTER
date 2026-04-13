@@ -47,29 +47,29 @@ export default function AllTransactionsScreen() {
     }
   };
 
-  // ── AGRUPAMENTO E FILTRO (Em tempo real) ──
+  
   const groupedTransactions = useMemo(() => {
     const groups: Record<string, Transaction[]> = {};
     const query = searchQuery.toLowerCase().trim();
     
-    // 1. Primeiro filtramos a lista inteira baseada na busca
+    
     const filteredTransactions = transactions.filter(tx => {
-      if (!query) return true; // Se não tem busca, mostra tudo
+      if (!query) return true; 
       
       const descMatch = tx.description.toLowerCase().includes(query);
       const catMatch = tx.categoryName && tx.categoryName.toLowerCase().includes(query);
       
-      return descMatch || catMatch; // Busca tanto na descrição quanto na categoria
+      return descMatch || catMatch; 
     });
 
-    // 2. Depois agrupamos os resultados por data
+    
     filteredTransactions.forEach(tx => {
       const dateKey = tx.date.split("T")[0]; 
       if (!groups[dateKey]) groups[dateKey] = [];
       groups[dateKey].push(tx);
     });
 
-    // 3. Convertemos para o formato do SectionList
+    
     return Object.keys(groups)
       .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())
       .map(date => ({
@@ -101,7 +101,7 @@ export default function AllTransactionsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: "#0D0D0D", paddingTop: insets.top }}>
       
-      {/* Header Fixo */}
+      
       <View className="flex-row items-center px-6 py-4">
         <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 bg-[#1C1C1E] border border-[#2C2C2E] rounded-full items-center justify-center">
           <Feather name="chevron-left" size={20} color="#E5E5EA" />
@@ -109,7 +109,7 @@ export default function AllTransactionsScreen() {
         <Text className="text-[#E5E5EA] text-[18px] font-bold ml-4">Histórico Completo</Text>
       </View>
 
-      {/* ── BARRA DE BUSCA ── */}
+      
       <View className="px-6 pb-4 border-b border-[#2C2C2E]/50">
         <View className="flex-row items-center bg-[#1C1C1E] rounded-2xl px-4 py-3 border border-[#2C2C2E]">
           <Feather name="search" size={18} color="#636366" />

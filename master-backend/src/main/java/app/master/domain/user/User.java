@@ -8,6 +8,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -40,6 +41,9 @@ public class User implements UserDetails {
     @Column(name = "pattern_lock")
     private String patternLock;
 
+    @Column(precision = 19, scale = 2)
+    private BigDecimal monthlyIncome;
+
     @Enumerated
     @Column(name = "primary_goal")
     private PrimaryGoal primaryGoal;
@@ -54,7 +58,6 @@ public class User implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        // Na Sprint 1 todos são usuários comuns. Se tiver 'ADMIN' depois, mudamos aqui.
         return List.of(new SimpleGrantedAuthority("ROLE_USER"));
     }
 
@@ -65,7 +68,7 @@ public class User implements UserDetails {
 
     @Override
     public String getUsername() {
-        return this.email; // O email é o nosso login
+        return this.email;
     }
 
     @Override

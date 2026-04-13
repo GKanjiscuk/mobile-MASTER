@@ -1,7 +1,9 @@
 package app.master.domain.user;
 
 import app.master.domain.user.dto.UserRegisterDTO;
+import app.master.domain.user.dto.UserUpdateDTO;
 import app.master.domain.user.exceptions.EmailAlreadyExistsException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,13 +19,17 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    private User getAuthenticatedUser() {
+        var email = SecurityContextHolder.getContext().getAuthentication().getName();
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+    }
+
     @Transactional
     public void registerUser(UserRegisterDTO dto) {
-
         if (userRepository.findByEmail(dto.email()).isPresent()) {
             throw new EmailAlreadyExistsException("Este e-mail já está em uso.");
         }
-
         String encodedPassword = passwordEncoder.encode(dto.password());
 
         User user = User.builder()
@@ -32,7 +38,14 @@ public class UserService {
                 .passwordHash(encodedPassword)
                 .primaryGoal(dto.primaryGoal())
                 .build();
+        userRepository.save(user);
+    }
 
+    @Transactional
+    public void updateOnboarding(UserUpdateDTO dto) {
+        User user = getAuthenticatedUser();
+        user.setMonthlyIncome(dto.monthlyIncome());
+        user.setPrimaryGoal(PrimaryGoal.valueOf(dto.primaryGoal()));
         userRepository.save(user);
     }
 

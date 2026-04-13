@@ -18,7 +18,7 @@ export default function HomeScreen() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Controle de Mês e Ano
+
   const [currentDate, setCurrentDate] = useState(new Date());
 
   const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
@@ -68,7 +68,6 @@ export default function HomeScreen() {
     }
   };
 
-  // Funções para trocar de mês
   const changeMonth = (direction: "prev" | "next") => {
     setCurrentDate(prev => {
       const newDate = new Date(prev);
@@ -77,7 +76,6 @@ export default function HomeScreen() {
     });
   };
 
-  // O Motor Matemático atualizado para separar Saldo Geral x Mês Atual
   const dashboardData = useMemo(() => {
     let saldoGeral = 0;
     let totalIncomeMonth = 0;
@@ -87,12 +85,10 @@ export default function HomeScreen() {
     transactions.forEach(tx => {
       const txDate = new Date(tx.date);
       const isCurrentMonth = txDate.getMonth() === currentDate.getMonth() && txDate.getFullYear() === currentDate.getFullYear();
-
-      // O Saldo Geral não liga para o mês, ele soma tudo o que você tem na vida
+    
       if (tx.type === "INCOME") saldoGeral += tx.amount;
       else saldoGeral -= tx.amount;
-
-      // As métricas do mês só olham para a data selecionada
+    
       if (isCurrentMonth) {
         if (tx.type === "INCOME") {
           totalIncomeMonth += tx.amount;
@@ -127,48 +123,69 @@ export default function HomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#0D0D0D", paddingTop: insets.top }}>
-      <ScrollView contentContainerClassName="px-6 pb-32" showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerClassName="px-6 pb-40" showsVerticalScrollIndicator={false}>
         
-        <View className="flex-row justify-between items-center mt-2 mb-6">
-          <View>
-            <Text className="text-[#636366] text-[13px] font-medium mb-0.5">Bem-vindo,</Text>
-            <Text className="text-[#E5E5EA] text-[20px] font-bold tracking-tight">{userName}</Text>
+        
+          <View className="flex-row justify-between items-center pt-5 mb-6">
+            <View>
+              <Text className="text-[#636366] text-[13px] font-medium mb-0.5">Bem-vindo,</Text>
+              <Text className="text-[#E5E5EA] text-[20px] font-bold tracking-tight">{userName}</Text>
+            </View>
+            <TouchableOpacity className="w-10 h-10 bg-[#1C1C1E] border border-[#2C2C2E] rounded-full items-center justify-center">
+              <Feather name="bell" size={18} color="#E5E5EA" />
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity className="w-10 h-10 bg-[#1C1C1E] border border-[#2C2C2E] rounded-full items-center justify-center">
-            <Feather name="bell" size={18} color="#E5E5EA" />
-          </TouchableOpacity>
-        </View>
 
         {isLoading ? (
           <ActivityIndicator size="large" color="#00D6BA" style={{ marginTop: 40 }} />
         ) : (
           <>
-            {/* SALDO GERAL (O Maior) */}
-            <View className="mb-6">
-              <View className="flex-row items-center justify-between mb-1">
-                <Text className="text-[#636366] text-[12px] font-bold tracking-[1.5px]">SALDO GERAL</Text>
-                <TouchableOpacity className="p-1" onPress={() => setIsBalanceVisible(!isBalanceVisible)} hitSlop={15}>
-                  <Feather name={isBalanceVisible ? "eye" : "eye-off"} size={18} color="#636366" />
-                </TouchableOpacity>
-              </View>
-              <Text className="text-[#E5E5EA] text-[42px] font-extrabold tracking-tight mb-4">
-                {isBalanceVisible ? `R$ ${formatCurrency(dashboardData.saldoGeral)}` : "••••••••"}
-              </Text>
+            <View className="mb-8">
+          <Text className="text-[#636366] text-[12px] font-bold tracking-[1.5px] mb-2 uppercase">Saldo Geral</Text>
+          
+          <View className="flex-row items-center justify-between">
+            
+            <View className="flex-1 justify-center">
+              {isBalanceVisible ? (
+                <Text 
+                  className={`text-[28.5px] font-bold tracking-tight ${dashboardData.saldoGeral < 0 ? "text-[#FF453A]" : "text-[#E5E5EA]"}`}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  <Text className="text-[28px] text-[#636366] font-medium mr-1">R$ </Text>
+                  {formatCurrency(dashboardData.saldoGeral)}
+                </Text>
+              ) : (
+                <Text className="text-[#E5E5EA] text-[30px] font-bold tracking-tight mt-1">
+                  ••••••••
+                </Text>
+              )}
             </View>
 
-            {/* SELETOR DE MÊS */}
-            <View className="flex-row items-center justify-between bg-[#1C1C1E] rounded-full px-4 py-2 mb-6 border border-[#2C2C2E]">
-              <TouchableOpacity onPress={() => changeMonth("prev")} className="p-2">
-                <Feather name="chevron-left" size={20} color="#00D6BA" />
-              </TouchableOpacity>
-              <Text className="text-[#E5E5EA] font-bold capitalize">{monthName}</Text>
-              <TouchableOpacity onPress={() => changeMonth("next")} className="p-2">
-                <Feather name="chevron-right" size={20} color="#00D6BA" />
-              </TouchableOpacity>
-            </View>
+            
+            <TouchableOpacity 
+              className="w-12 h-12 ml-4 bg-[#1C1C1E] border border-[#2C2C2E] rounded-full items-center justify-center" 
+              onPress={() => setIsBalanceVisible(!isBalanceVisible)} 
+              hitSlop={15}
+            >
+              <Feather name={isBalanceVisible ? "eye" : "eye-off"} size={20} color="#00D6BA" />
+            </TouchableOpacity>
+          </View>
+        </View>
 
-            {/* BALANÇO DO MÊS SELECIONADO (O Menor) */}
-            <View className="flex-row justify-between mb-8">
+        
+        <View className="flex-row items-center justify-between bg-[#1C1C1E] rounded-full px-4 py-2 mb-6 border border-[#2C2C2E]">
+          <TouchableOpacity onPress={() => changeMonth("prev")} className="p-2">
+            <Feather name="chevron-left" size={20} color="#00D6BA" />
+          </TouchableOpacity>
+          <Text className="text-[#E5E5EA] font-bold capitalize">{monthName}</Text>
+          <TouchableOpacity onPress={() => changeMonth("next")} className="p-2">
+            <Feather name="chevron-right" size={20} color="#00D6BA" />
+          </TouchableOpacity>
+        </View>
+
+        <View className="flex-row justify-between mb-8">
               <View className="flex-1 bg-[#00D6BA]/10 p-4 rounded-2xl border border-[#00D6BA]/20 mr-2">
                 <View className="flex-row items-center mb-2">
                   <Feather name="arrow-up-circle" color="#00D6BA" size={16} />
@@ -189,8 +206,7 @@ export default function HomeScreen() {
                 </Text>
               </View>
             </View>
-
-            {/* Gráfico de Despesas */}
+            
             <View className="bg-[#1C1C1E] border border-[#2C2C2E]/60 rounded-[24px] p-6 mb-8">
               <View className="flex-row justify-between items-end mb-5">
                 <Text className="text-[#E5E5EA] text-[16px] font-bold">Gastos de {monthName.split(" ")[0]}</Text>
@@ -248,7 +264,7 @@ export default function HomeScreen() {
                 ) : (
                   transactions
                     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-                    .slice(0, 4) // LIMITADO A 4!
+                    .slice(0, 4)
                     .map((transaction) => (
                       <TransactionCard 
                         key={transaction.id} 
