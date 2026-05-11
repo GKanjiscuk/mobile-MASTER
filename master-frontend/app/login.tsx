@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
+import * as SecureStore from "expo-secure-store";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
@@ -11,18 +12,19 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as SecureStore from "expo-secure-store";
 
 import { CustomAlert } from "../components/ui/CustomAlert";
 import { Input } from "../components/ui/Input";
 import { PatternUnlock } from "../components/ui/PatternUnlock";
-import { apiFetch } from "@/services/api";
+import { useThemeColors } from "../hooks/use-theme-colors";
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
-  const [loginMode, setLoginMode] = useState<"PASSWORD" | "PATTERN">("PASSWORD");
+  const colors = useThemeColors();
+  const [loginMode, setLoginMode] = useState<"PASSWORD" | "PATTERN">(
+    "PASSWORD",
+  );
   const [isLoading, setIsLoading] = useState(false);
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -45,47 +47,52 @@ export default function LoginScreen() {
   };
 
   const handleLogin = async () => {
-    if (!email || !password) {
-      showAlert("Aviso", "Por favor, preencha o e-mail e a senha.", "warning");
-      return;
-    }
-
+    if (!email || !password)
+      return showAlert(
+        "Aviso",
+        "Por favor, preencha o e-mail e a palavra-passe.",
+        "warning",
+      );
     setIsLoading(true);
-
     try {
-      const API_URL = process.env.EXPO_PUBLIC_API_URL;
-
-      const response = await fetch(`${API_URL}/auth/login`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const response = await fetch(
+        `${process.env.EXPO_PUBLIC_API_URL}/auth/login`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
         },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Credenciais inválidas");
-      }
-
+      );
+      if (!response.ok) throw new Error("Credenciais inválidas");
       const data = await response.json();
-      
-      
+
       await SecureStore.setItemAsync("master_jwt_token", data.token);
       await SecureStore.setItemAsync("master_user_name", data.name);
+      await SecureStore.setItemAsync("master_user_email", email);
+      await SecureStore.setItemAsync("master_user_password", password);
 
-      if (!data.monthlyIncome || data.monthlyIncome === 0) {
+      const savedPattern = await SecureStore.getItemAsync(
+        "master_user_pattern",
+      );
+      if (!data.monthlyIncome || data.monthlyIncome === 0)
         router.replace("/onBoarding");
+      else if (!savedPattern) {
+        await SecureStore.setItemAsync(
+          "master_user_income",
+          data.monthlyIncome.toString(),
+        );
+        router.replace("/setup-pattern");
       } else {
-        await SecureStore.setItemAsync("master_user_income", data.monthlyIncome.toString());
+        await SecureStore.setItemAsync(
+          "master_user_income",
+          data.monthlyIncome.toString(),
+        );
         router.replace("/(tabs)");
       }
-      
     } catch (error) {
-      console.error("Erro no login:", error);
-
       showAlert(
         "Erro de Autenticação",
-        "E-mail ou senha incorretos. Tente novamente.",
+        "E-mail ou palavra-passe incorretos. Tente novamente.",
         "error",
       );
     } finally {
@@ -93,24 +100,74 @@ export default function LoginScreen() {
     }
   };
 
-  const handlePatternComplete = (pattern: number[]) => {
-    
-    const CORRECT_PATTERN = [0, 3, 6, 7, 8];
-    const isCorrect = 
-      pattern.length === CORRECT_PATTERN.length && 
-      pattern.every((val, index) => val === CORRECT_PATTERN[index]);
+  const handlePatternComplete = async (pattern: number[]) => {
+    setIsLoading(true);
+    try {
+      const savedPatternStr = await SecureStore.getItemAsync(
+        "master_user_pattern",
+      );
+      if (!savedPatternStr) {
+        showAlert(
+          "Aviso",
+          "Nenhum padrão configurado. Inicie sessão com palavra-passe primeiro.",
+          "warning",
+        );
+        setLoginMode("PASSWORD");
+        setIsLoading(false);
+        return;
+      }
 
-    if (isCorrect) {
+      const savedPattern: number[] = JSON.parse(savedPatternStr);
+      if (
+        pattern.length !== savedPattern.length ||
+        !pattern.every((val, index) => val === savedPattern[index])
+      ) {
+        showAlert("Erro", "Padrão incorreto.", "error");
+        setIsLoading(false);
+        return;
+      }
+
+      const savedEmail = await SecureStore.getItemAsync("master_user_email");
+      const savedPassword = await SecureStore.getItemAsync(
+        "master_user_password",
+      );
+      if (!savedEmail || !savedPassword) {
+        showAlert(
+          "Sessão Expirada",
+          "Dados de login não encontrados.",
+          "warning",
+        );
+        setLoginMode("PASSWORD");
+        setIsLoading(false);
+        return;
+      }
+
+      const response = await fetch(
+        `${process.env.EXPO_PUBLIC_API_URL}/auth/login`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: savedEmail, password: savedPassword }),
+        },
+      );
+      if (!response.ok) throw new Error("Não foi possível reautenticar");
+      const data = await response.json();
+      await SecureStore.setItemAsync("master_jwt_token", data.token);
       router.replace("/(tabs)");
-    } else {
-      showAlert("Erro", "Padrão de desbloqueio incorreto.", "error");
+    } catch (error) {
+      showAlert(
+        "Erro de Conexão",
+        "Não foi possível validar o acesso.",
+        "error",
+      );
+      setLoginMode("PASSWORD");
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
-    <View
-      style={{ flex: 1, backgroundColor: "#0D0D0D", paddingTop: insets.top }}
-    >
+    <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -120,19 +177,17 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-
-            <View className="justify-center items-center">
-              <Text className="text-[38px] font-extrabold tracking-[6px] text-[#00D6BA]">
-                    MASTER
-                  </Text>
-                  <Text className="text-[12px] tracking-[0.5px] text-[#636366]">
-                    Gestão financeira inteligente
-                  </Text>
-            </View>
+          <View className="items-center justify-center">
+            <Text className="text-[38px] font-extrabold tracking-[6px] text-primary">
+              MASTER
+            </Text>
+            <Text className="text-[12px] tracking-[0.5px] text-text-muted">
+              Gestão financeira inteligente
+            </Text>
+          </View>
 
           {loginMode === "PASSWORD" ? (
-            <View className="">
-
+            <View>
               <View>
                 <Input
                   label="E-mail"
@@ -144,76 +199,92 @@ export default function LoginScreen() {
                   onChangeText={setEmail}
                   editable={!isLoading}
                 />
-
                 <Input
-                  label="Senha"
+                  label="Palavra-passe"
                   iconName="lock"
-                  placeholder="Sua senha de acesso"
+                  placeholder="A sua palavra-passe de acesso"
                   isPassword={true}
                   value={password}
                   onChangeText={setPassword}
                   editable={!isLoading}
                 />
               </View>
-
               <TouchableOpacity
                 onPress={handleLogin}
                 activeOpacity={0.85}
                 disabled={isLoading}
-                className={`mt-8 h-14 items-center justify-center rounded-2xl shadow-lg ${
-                  isLoading ? "bg-[#00D6BA]/50" : "bg-[#00D6BA]"
-                }`}
+                className={`mt-8 h-14 items-center justify-center rounded-2xl shadow-lg ${isLoading ? "bg-primary/50" : "bg-primary"}`}
               >
                 {isLoading ? (
-                  <ActivityIndicator color="#0D0D0D" />
+                  <ActivityIndicator color="#FFFFFF" />
                 ) : (
-                  <Text className="text-[16px] font-bold tracking-[0.5px] text-[#0D0D0D]">
+                  <Text className="text-[16px] font-bold tracking-[0.5px] text-white">
                     Entrar
                   </Text>
                 )}
               </TouchableOpacity>
-
-              <TouchableOpacity 
-                onPress={() => setLoginMode("PATTERN")} 
+              <TouchableOpacity
+                onPress={() => setLoginMode("PATTERN")}
                 className="mt-10 flex-row items-center justify-center"
               >
-                <Feather name="grid" size={16} color="#00D6BA" />
-                <Text className="ml-2 font-bold text-[#00D6BA]">
+                {/* CORRIGIDO */}
+                <Feather name="grid" size={16} color={colors.primary} />
+                <Text className="ml-2 font-bold text-primary">
                   Usar Padrão de Desenho
                 </Text>
               </TouchableOpacity>
             </View>
           ) : (
             <View className="items-center">
-              <Text className="mb-2 text-[24px] font-bold tracking-tight text-[#E5E5EA]">
+              <Text className="mb-2 text-[24px] font-bold tracking-tight text-text-main">
                 Desbloquear
               </Text>
-              <Text className="mb-10 text-[14px] text-[#636366]">
-                Desenhe seu padrão de segurança
+              <Text className="mb-10 text-[14px] text-text-muted">
+                Desenhe o seu padrão de segurança
               </Text>
-              
-              <PatternUnlock onComplete={handlePatternComplete} containerSize={320} />
 
-              <TouchableOpacity 
-                onPress={() => setLoginMode("PASSWORD")} 
-                className="mt-12 h-14 w-full items-center justify-center rounded-2xl border border-[#2C2C2E] bg-[#1C1C1E]"
+              <View
+                style={{ opacity: isLoading ? 0.5 : 1 }}
+                pointerEvents={isLoading ? "none" : "auto"}
               >
-                <Text className="font-bold text-[#E5E5EA]">Usar Senha</Text>
+                <PatternUnlock
+                  onComplete={handlePatternComplete}
+                  containerSize={320}
+                />
+              </View>
+
+              {/* CORRIGIDO */}
+              {isLoading && (
+                <ActivityIndicator
+                  color={colors.primary}
+                  style={{ marginTop: 20, position: "absolute", bottom: 100 }}
+                  size="large"
+                />
+              )}
+
+              <TouchableOpacity
+                onPress={() => setLoginMode("PASSWORD")}
+                className="mt-12 h-14 w-full items-center justify-center rounded-2xl border border-border bg-surface shadow-sm"
+                disabled={isLoading}
+              >
+                <Text className="font-bold text-text-main">
+                  Usar Palavra-passe
+                </Text>
               </TouchableOpacity>
             </View>
           )}
 
-          <TouchableOpacity 
-            onPress={() => router.push("/register")} 
+          <TouchableOpacity
+            onPress={() => router.push("/register")}
             className="mt-10 items-center"
           >
-            <Text className="text-[#636366]">
-              Não tem conta? <Text className="font-bold text-[#00D6BA]"> Cadastre-se</Text>
+            <Text className="text-text-muted">
+              Não tem conta?{" "}
+              <Text className="font-bold text-primary"> Cadastre-se</Text>
             </Text>
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
-
       <CustomAlert
         visible={alertConfig.visible}
         title={alertConfig.title}

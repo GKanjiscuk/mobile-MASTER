@@ -35,4 +35,9 @@ public record TransactionRequestDTO(
         Integer splitWithCount,
 
         @NotNull(message = "A categoria não pode ser nula")
-        UUID categoryId) {}
+        UUID categoryId,
+
+        UUID goalId
+) {}
+
+

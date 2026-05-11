@@ -11,10 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/auth")
@@ -23,11 +20,13 @@ public class AuthController {
     private final UserService userService;
     private final AuthenticationManager authenticationManager;
     private final TokenService tokenService;
+    private final AuthorizationService authorizationService;
 
-    public AuthController(UserService userService, AuthenticationManager authenticationManager, TokenService tokenService) {
+    public AuthController(UserService userService, AuthenticationManager authenticationManager, TokenService tokenService, AuthorizationService authorizationService) {
         this.userService = userService;
         this.authenticationManager = authenticationManager;
         this.tokenService = tokenService;
+        this.authorizationService = authorizationService;
     }
 
     @PostMapping("/login")
@@ -46,5 +45,27 @@ public class AuthController {
     public ResponseEntity<Void> register(@Valid @RequestBody UserRegisterDTO dto) {
         userService.registerUser(dto);
         return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponseDTO> refreshToken(@RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        String token = authHeader.replace("Bearer ", "");
+        String email = tokenService.getSubjectFromExpiredToken(token);
+
+        if (email == null || email.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build(); // Token inválido ou adulterado
+        }
+
+        // Busca o usuário atualizado
+        User user = (User) authorizationService.loadUserByUsername(email);
+
+        // Gera o novo token
+        String newToken = tokenService.generateToken(user);
+
+        return ResponseEntity.ok(new AuthResponseDTO(newToken, user.getName(), user.getMonthlyIncome()));
     }
 }

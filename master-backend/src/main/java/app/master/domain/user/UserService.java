@@ -44,8 +44,20 @@ public class UserService {
     @Transactional
     public void updateOnboarding(UserUpdateDTO dto) {
         User user = getAuthenticatedUser();
-        user.setMonthlyIncome(dto.monthlyIncome());
-        user.setPrimaryGoal(PrimaryGoal.valueOf(dto.primaryGoal()));
+
+        if (dto.monthlyIncome() != null) {
+            user.setMonthlyIncome(dto.monthlyIncome());
+        }
+
+        if (dto.incomeType() != null) {
+            user.setIncomeType(dto.incomeType());
+            user.setIncomeDay(dto.incomeDay());
+        }
+
+        if (dto.primaryGoal() != null) {
+            user.setPrimaryGoal(PrimaryGoal.valueOf(dto.primaryGoal()));
+        }
+
         userRepository.save(user);
     }
 

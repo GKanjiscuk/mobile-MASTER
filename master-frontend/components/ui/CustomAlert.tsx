@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal, View, Text, TouchableOpacity, TouchableWithoutFeedback } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useThemeColors } from '../../hooks/use-theme-colors';
 
 interface CustomAlertProps {
   visible: boolean;
@@ -17,12 +18,29 @@ export function CustomAlert({
   visible, title, message, type, onClose, onConfirm, confirmText = "Confirmar", cancelText = "Cancelar" 
 }: CustomAlertProps) {
   
-  
-  const colors = {
-    success: '#00D6BA',
-    error: '#FF453A',
-    warning: '#FF9F0A',
-    confirm: '#FF453A', 
+  const colors = useThemeColors();
+
+
+  const iconColors = {
+    success: colors.primary,
+    error: colors.danger,
+    warning: '#FF9F0A', 
+    confirm: colors.danger, 
+  };
+
+
+  const bgClasses = {
+    success: 'bg-primary',
+    error: 'bg-danger',
+    warning: 'bg-[#FF9F0A]',
+    confirm: 'bg-danger', 
+  };
+
+  const bgLightClasses = {
+    success: 'bg-primary/20',
+    error: 'bg-danger/20',
+    warning: 'bg-[#FF9F0A]/20',
+    confirm: 'bg-danger/20', 
   };
 
   const icons = {
@@ -35,47 +53,45 @@ export function CustomAlert({
   return (
     <Modal visible={visible} transparent animationType="fade">
       <TouchableWithoutFeedback onPress={onClose}>
-        <View className="flex-1 justify-center items-center px-6" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}>
+        <View className="flex-1 justify-center items-center px-6" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
           <TouchableWithoutFeedback>
-            <View className="bg-[#1C1C1E] w-full rounded-3xl p-6 items-center border border-[#2C2C2E]">
+            <View className="bg-surface w-full rounded-3xl p-6 items-center border border-border shadow-xl">
               
-              <View className="w-16 h-16 rounded-full items-center justify-center mb-4" style={{ backgroundColor: `${colors[type]}20` }}>
-                <Feather name={icons[type] as any} size={32} color={colors[type]} />
+              <View className={`w-16 h-16 rounded-full items-center justify-center mb-4 ${bgLightClasses[type]}`}>
+                {/* AQUI ESTAVA O ERRO! Trocámos className por color={} passando o HEX direto */}
+                <Feather name={icons[type] as any} size={32} color={iconColors[type]} />
               </View>
 
-              <Text className="text-[#E5E5EA] text-[20px] font-bold text-center mb-2">
+              <Text className="text-text-main text-[20px] font-bold text-center mb-2">
                 {title}
               </Text>
               
-              <Text className="text-[#636366] text-[14px] text-center mb-8">
+              <Text className="text-text-muted text-[14px] text-center mb-8">
                 {message}
               </Text>
 
-              
               {type === 'confirm' ? (
                 <View className="flex-row gap-3 w-full">
                   <TouchableOpacity 
                     onPress={onClose}
-                    className="flex-1 h-12 bg-[#2C2C2E] rounded-xl items-center justify-center"
+                    className="flex-1 h-12 bg-background border border-border rounded-xl items-center justify-center"
                   >
-                    <Text className="text-[#E5E5EA] font-bold">{cancelText}</Text>
+                    <Text className="text-text-main font-bold">{cancelText}</Text>
                   </TouchableOpacity>
                   
                   <TouchableOpacity 
                     onPress={onConfirm}
-                    className="flex-1 h-12 rounded-xl items-center justify-center"
-                    style={{ backgroundColor: colors[type] }}
+                    className={`flex-1 h-12 rounded-xl items-center justify-center ${bgClasses[type]}`}
                   >
-                    <Text className="text-[#0D0D0D] font-bold">{confirmText}</Text>
+                    <Text className="text-white font-bold">{confirmText}</Text>
                   </TouchableOpacity>
                 </View>
               ) : (
                 <TouchableOpacity 
                   onPress={onClose}
-                  className="w-full h-12 rounded-xl items-center justify-center"
-                  style={{ backgroundColor: colors[type] }}
+                  className={`w-full h-12 rounded-xl items-center justify-center ${bgClasses[type]}`}
                 >
-                  <Text className="text-[#0D0D0D] font-bold">Entendi</Text>
+                  <Text className="text-white font-bold">Entendi</Text>
                 </TouchableOpacity>
               )}
               

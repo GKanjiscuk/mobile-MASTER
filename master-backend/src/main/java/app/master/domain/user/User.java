@@ -44,6 +44,12 @@ public class User implements UserDetails {
     @Column(precision = 19, scale = 2)
     private BigDecimal monthlyIncome;
 
+    @Column(name = "income_type")
+    private String incomeType;
+
+    @Column(name = "income_day")
+    private Integer incomeDay;
+
     @Enumerated
     @Column(name = "primary_goal")
     private PrimaryGoal primaryGoal;

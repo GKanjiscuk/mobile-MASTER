@@ -4,5 +4,7 @@ import java.math.BigDecimal;
 
 public record UserUpdateDTO(
         BigDecimal monthlyIncome,
+        String incomeType,
+        Integer incomeDay,
         String primaryGoal
 ) {}

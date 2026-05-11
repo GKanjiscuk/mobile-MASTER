@@ -1,7 +1,7 @@
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { Feather } from "@expo/vector-icons";
-
+import { useThemeColors } from "../../hooks/use-theme-colors";
 
 export interface Transaction {
   id: string;
@@ -16,72 +16,73 @@ export interface Transaction {
   originalAmount?: number;
   categoryId?: string; 
   categoryIsEssential?: boolean; 
+  splitWithCount?: number; 
+  isRecurring?: boolean; // <-- ADICIONADO AQUI
 }
 
-
-interface Props {
-  item: Transaction; 
-  isBalanceVisible?: boolean; 
-  onLongPress?: () => void; 
+interface TransactionCardProps {
+  item: Transaction;
+  isBalanceVisible: boolean;
+  onLongPress?: () => void;
+  onPress?: () => void; 
 }
 
-export function TransactionCard({ item, isBalanceVisible = true, onLongPress }: Props) {
+export function TransactionCard({ item, isBalanceVisible, onLongPress, onPress }: TransactionCardProps) {
+  const colors = useThemeColors();
   const isIncome = item.type === "INCOME";
 
-  const formatCurrency = (value: number) => {
-    return value.toLocaleString("pt-BR", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  };
+  const formatCurrency = (value: number) => value.toFixed(2).replace(".", ",");
+  const formattedDate = new Date(item.date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "");
-  };
+  const iconColor = item.categoryColor || colors.textMuted;
+  const iconName = item.categoryIcon || (isIncome ? "arrow-up-circle" : "arrow-down-circle");
 
   return (
-    <TouchableOpacity 
+    <TouchableOpacity
+      onPress={onPress}
       onLongPress={onLongPress}
-      delayLongPress={500} 
+      delayLongPress={500}
       activeOpacity={0.7}
-      className="mb-3 flex-row items-center justify-between rounded-2xl border border-[#2C2C2E] bg-[#1C1C1E] p-4"
+      className="flex-row items-center justify-between p-4 bg-surface rounded-2xl mb-3 shadow-sm border border-border"
     >
-      
       <View className="flex-row items-center flex-1">
         <View
-          className="h-12 w-12 items-center justify-center rounded-full"
-          style={{ backgroundColor: `${item.categoryColor || '#8E8E93'}15` }}
+          className="w-12 h-12 rounded-full items-center justify-center mr-4 border"
+          style={{ backgroundColor: `${iconColor}15`, borderColor: `${iconColor}30` }}
         >
-          <Feather name={(item.categoryIcon || 'help-circle') as any} size={20} color={item.categoryColor || '#8E8E93'} />
+          <Feather name={iconName as any} size={20} color={iconColor} />
         </View>
 
-        <View className="ml-4 flex-1">
-          <Text className="text-[16px] font-bold text-[#E5E5EA]" numberOfLines={1}>
+        <View className="flex-1 pr-2">
+          <Text className="text-text-main text-[15px] font-bold" numberOfLines={1}>
             {item.description}
           </Text>
-          <Text className="mt-0.5 text-[12px] text-[#636366]">
-            {item.categoryName || 'Sem Categoria'} • {formatDate(item.date)}
-          </Text>
+          <View className="flex-row items-center mt-1">
+            <Text className="text-text-muted text-[12px] capitalize">
+              {item.categoryName || (isIncome ? "Receita" : "Despesa")}
+            </Text>
+            <View className="w-1 h-1 rounded-full bg-text-muted mx-2" />
+            <Text className="text-text-muted text-[12px]">{formattedDate}</Text>
+            
+            {/* TAG VISUAL DE ASSINATURA/FIXO */}
+            {item.isRecurring && (
+              <View className="flex-row items-center ml-2 bg-primary/10 px-1.5 py-0.5 rounded-md">
+                <Feather name="refresh-cw" size={10} color={colors.primary} />
+                <Text className="text-primary text-[9px] font-bold ml-1 uppercase">Fixo</Text>
+              </View>
+            )}
+          </View>
         </View>
       </View>
 
-      
       <View className="items-end pl-2">
         <Text
           className={`text-[16px] font-bold ${
-            isIncome ? "text-[#00D6BA]" : "text-[#FF453A]"
+            isIncome ? "text-primary" : "text-danger"
           }`}
         >
           {isIncome ? "+ " : "- "}R$ {isBalanceVisible ? formatCurrency(item.amount) : "••••"}
         </Text>
-
-        
-        {item.originalCurrency && item.originalCurrency !== "BRL" && item.originalAmount && (
-          <Text className="mt-1 text-[11px] font-medium text-[#636366]">  
-            {item.originalCurrency} {isBalanceVisible ? formatCurrency(item.originalAmount) : "••••"}
-          </Text>
-        )}
       </View>
     </TouchableOpacity>
   );

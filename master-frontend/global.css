@@ -1,3 +1,25 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    --color-background: #F8F9FB; /* Fundo ligeiramente mais "frio" e limpo */
+    --color-surface: #FFFFFF;    /* Branco puro para os cards */
+    --color-border: #E9EDF1;     /* Bordas quase invisíveis */
+    --color-text-main: #000000;   
+    --color-text-muted: #8E8E93;  
+    --color-primary: #00B39B;    /* Verde com melhor contraste para leitura */
+    --color-danger: #FF3B30;     
+  }
+
+  .dark {
+    --color-background: #0D0D0D; 
+    --color-surface: #1C1C1E;    
+    --color-border: #2C2C2E;     
+    --color-text-main: #E5E5EA;   
+    --color-text-muted: #636366;  
+    --color-primary: #00D6BA;    /* O seu verde neon original */
+    --color-danger: #FF453A;     
+  }
+}

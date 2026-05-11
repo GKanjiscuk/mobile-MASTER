@@ -14,24 +14,24 @@ export function Input({ label, iconName, isPassword = false, ...rest }: InputPro
 
   return (
     <View className="w-full mb-4">
-      <Text className="text-[#636366] text-[10px] font-semibold tracking-[1px] mb-1 uppercase">
+      <Text className="text-text-muted text-[10px] font-semibold tracking-[1px] mb-1 uppercase">
         {label}
       </Text>
 
       <View 
-        className={`flex-row items-center bg-[#1C1C1E] border rounded-2xl px-4 h-14 gap-3 ${
-          isFocused ? "border-[#00D6BA]" : "border-[#2C2C2E]"
+        className={`flex-row items-center bg-surface border rounded-2xl px-4 h-14 gap-3 shadow-sm ${
+          isFocused ? "border-primary" : "border-border"
         }`}
       >
         <Feather 
           name={iconName} 
           size={20} 
-          color={isFocused ? "#00D6BA" : "#4A4A4E"} 
+          className={isFocused ? "text-primary" : "text-text-muted"} 
         />
 
         <TextInput
-          className="flex-1 text-[#E5E5EA] text-[15px] h-full"
-          placeholderTextColor="#636366"
+          className="flex-1 text-text-main text-[15px] h-full"
+          placeholderTextColor="#8E8E93"
           secureTextEntry={isPassword && !isPasswordVisible}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
@@ -47,7 +47,7 @@ export function Input({ label, iconName, isPassword = false, ...rest }: InputPro
             <Feather 
               name={isPasswordVisible ? "eye-off" : "eye"} 
               size={20} 
-              color="#636366" 
+              className="text-text-muted" 
             />
           </TouchableOpacity>
         )}

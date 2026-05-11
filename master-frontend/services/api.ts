@@ -20,7 +20,16 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
     console.warn("Sessão inválida. Executando logout global...");
     await SecureStore.deleteItemAsync("master_jwt_token");
 
-    router.replace("/login");
+    try {
+      if (router && typeof router.replace === "function") {
+        router.replace("/login");
+      }
+    } catch (err) {
+      console.warn(
+        "router.replace falhou — contexto de navegação indisponível",
+        err,
+      );
+    }
 
     throw new Error("Sessão expirada");
   }

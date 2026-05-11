@@ -1,4 +1,4 @@
-package app.master.core.exceptions;
+package app.master.core.exception;
 
 import app.master.domain.user.exceptions.EmailAlreadyExistsException;
 import org.springframework.http.HttpStatus;
