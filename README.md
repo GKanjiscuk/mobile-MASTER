@@ -142,6 +142,6 @@ npm test -- --coverage
 
 ## 🎓 Autoria e Contexto Académico
 
-Este projeto é fruto do Trabalho de Conclusão de Curso do **4º Semestre do curso de Desenvolvimento de Software Multiplataforma** na **FATEC São José dos Campos - Prof. Jessen Vidal**.
+Este projeto é fruto da disciplina de Programação de Dispositivos Móveis 1 do **4º Semestre do curso de Desenvolvimento de Software Multiplataforma** na **FATEC São José dos Campos - Prof. Jessen Vidal**.
 
 **Desenvolvido por:** Giovanni Kanjiscuk
