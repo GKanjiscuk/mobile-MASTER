@@ -10,5 +10,6 @@ public record GoalResponseDTO(
         BigDecimal currentAmount,
         String deadline,
         String icon,
-        String color
+        String color,
+        String barcode
 ) {}

@@ -67,4 +67,5 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     List<Transaction> findExpensesSince(@Param("userId") UUID userId, @Param("startDate") LocalDateTime startDate);
 
     List<Transaction> findByUserIdAndDescriptionIgnoreCase(UUID userId, String description);
+
 }

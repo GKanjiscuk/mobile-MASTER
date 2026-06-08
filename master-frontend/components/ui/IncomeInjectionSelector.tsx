@@ -1,95 +1,79 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, TextInput, Alert } from 'react-native';
+import React, { useMemo } from 'react';
+import { View, Text, TouchableOpacity, TextInput, Alert, StyleSheet } from 'react-native';
 import { Feather } from "@expo/vector-icons";
 import { useThemeColors } from "../../hooks/use-theme-colors";
 
-interface IncomeInjectionSelectorProps {
-  incomeType: "AUTO" | "MANUAL";
-  onIncomeTypeChange: (type: "AUTO" | "MANUAL") => void;
-  incomeDay: string;
-  onIncomeDayChange: (day: string) => void;
-  isEditable?: boolean;
-}
+interface Props { incomeType: "AUTO" | "MANUAL"; onIncomeTypeChange: (type: "AUTO" | "MANUAL") => void; incomeDay: string; onIncomeDayChange: (day: string) => void; isEditable?: boolean; }
 
-export const IncomeInjectionSelector: React.FC<IncomeInjectionSelectorProps> = ({
-  incomeType,
-  onIncomeTypeChange,
-  incomeDay,
-  onIncomeDayChange,
-  isEditable = true,
-}) => {
+export const IncomeInjectionSelector: React.FC<Props> = ({ incomeType, onIncomeTypeChange, incomeDay, onIncomeDayChange, isEditable = true }) => {
   const colors = useThemeColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
-  // NOVA LÓGICA: Dá um feedback visual se o utilizador tentar clicar sem estar no modo edição
   const handlePress = (type: "AUTO" | "MANUAL") => {
-    if (isEditable) {
-      onIncomeTypeChange(type);
-    } else {
-      Alert.alert("Modo de Leitura", "Clique no botão 'Editar' acima para alterar as suas configurações de renda.");
-    }
+    if (isEditable) onIncomeTypeChange(type);
+    else Alert.alert("Modo de Leitura", "Clique no botão 'Editar' acima para alterar as configurações.");
   };
 
   return (
-    <View className="gap-3">
-      <Text className="text-[14px] font-bold text-text-main mb-1">Como adicionar esta renda?</Text>
+    <View style={styles.container}>
+      <Text style={styles.label}>Como adicionar esta renda?</Text>
       
-      {/* Opção Automática */}
       <TouchableOpacity 
-        onPress={() => handlePress("AUTO")}
-        activeOpacity={isEditable ? 0.7 : 1}
-        className={`flex-row items-center p-4 rounded-[20px] border-2 ${
-          incomeType === "AUTO" 
-            ? "border-primary bg-primary/5" 
-            : "border-border bg-background"
-        } ${!isEditable && incomeType !== "AUTO" ? "opacity-40" : ""}`}
+        onPress={() => handlePress("AUTO")} activeOpacity={isEditable ? 0.7 : 1}
+        style={[styles.optionCard, incomeType === "AUTO" ? styles.optionActive : styles.optionInactive, !isEditable && incomeType !== "AUTO" && { opacity: 0.4 }]}
       >
-        <View className={`h-10 w-10 items-center justify-center rounded-full ${incomeType === "AUTO" ? "bg-primary" : "bg-surface border border-border"}`}>
+        <View style={[styles.iconBox, incomeType === "AUTO" ? { backgroundColor: colors.primary, borderWidth: 0 } : {}]}>
           <Feather name="calendar" size={18} color={incomeType === "AUTO" ? "#FFF" : colors.textMuted} />
         </View>
-        <View className="ml-4 flex-1">
-          <Text className={`font-bold text-[15px] ${incomeType === "AUTO" ? "text-primary" : "text-text-main"}`}>Automática</Text>
-          <Text className="text-[11px] text-text-muted">Adiciona ao saldo todo mês</Text>
+        <View style={styles.optionTextContent}>
+          <Text style={[styles.optionTitle, incomeType === "AUTO" ? { color: colors.primary } : {}]}>Automática</Text>
+          <Text style={styles.optionDesc}>Adiciona ao saldo todo mês</Text>
         </View>
         {incomeType === "AUTO" && <Feather name="check-circle" size={20} color={colors.primary} />}
       </TouchableOpacity>
 
-      {/* Seletor de Dia (Aparece se for AUTO) */}
       {incomeType === "AUTO" && (
-        <View className="flex-row items-center justify-between bg-background border border-border rounded-[16px] px-4 py-3 ml-4">
-          <Text className="text-text-main text-[13px] font-medium">Dia do mês:</Text>
-          <View className="flex-row items-center">
+        <View style={styles.daySelectorRow}>
+          <Text style={styles.daySelectorLabel}>Dia do mês:</Text>
+          <View style={styles.daySelectorInputRow}>
             <TextInput 
-              className={`font-bold text-[16px] w-10 text-center ${isEditable ? "text-primary" : "text-text-muted"}`}
-              value={incomeDay} 
-              onChangeText={onIncomeDayChange} 
-              keyboardType="numeric" 
-              maxLength={2}
-              editable={isEditable}
+              style={[styles.dayInput, isEditable ? { color: colors.primary } : { color: colors.textMuted }]}
+              value={incomeDay} onChangeText={onIncomeDayChange} keyboardType="numeric" maxLength={2} editable={isEditable}
             />
             {isEditable && <Feather name="edit-3" size={12} color={colors.primary} />}
           </View>
         </View>
       )}
 
-      {/* Opção Manual */}
       <TouchableOpacity 
-        onPress={() => handlePress("MANUAL")}
-        activeOpacity={isEditable ? 0.7 : 1}
-        className={`flex-row items-center p-4 rounded-[20px] border-2 ${
-          incomeType === "MANUAL" 
-            ? "border-primary bg-primary/5" 
-            : "border-border bg-background"
-        } ${!isEditable && incomeType !== "MANUAL" ? "opacity-40" : ""}`}
+        onPress={() => handlePress("MANUAL")} activeOpacity={isEditable ? 0.7 : 1}
+        style={[styles.optionCard, incomeType === "MANUAL" ? styles.optionActive : styles.optionInactive, !isEditable && incomeType !== "MANUAL" && { opacity: 0.4 }]}
       >
-        <View className={`h-10 w-10 items-center justify-center rounded-full ${incomeType === "MANUAL" ? "bg-primary" : "bg-surface border border-border"}`}>
+        <View style={[styles.iconBox, incomeType === "MANUAL" ? { backgroundColor: colors.primary, borderWidth: 0 } : {}]}>
           <Feather name="edit-2" size={18} color={incomeType === "MANUAL" ? "#FFF" : colors.textMuted} />
         </View>
-        <View className="ml-4 flex-1">
-          <Text className={`font-bold text-[15px] ${incomeType === "MANUAL" ? "text-primary" : "text-text-main"}`}>Manual</Text>
-          <Text className="text-[11px] text-text-muted">Eu registro quando receber</Text>
+        <View style={styles.optionTextContent}>
+          <Text style={[styles.optionTitle, incomeType === "MANUAL" ? { color: colors.primary } : {}]}>Manual</Text>
+          <Text style={styles.optionDesc}>Eu registro quando receber</Text>
         </View>
         {incomeType === "MANUAL" && <Feather name="check-circle" size={20} color={colors.primary} />}
       </TouchableOpacity>
     </View>
   );
 };
+
+const createStyles = (colors: any) => StyleSheet.create({
+  container: { gap: 12 },
+  label: { fontSize: 14, fontWeight: 'bold', color: colors.textMain, marginBottom: 4 },
+  optionCard: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 20, borderWidth: 2 },
+  optionActive: { borderColor: colors.primary, backgroundColor: colors.primary + '0D' },
+  optionInactive: { borderColor: colors.border, backgroundColor: colors.background },
+  iconBox: { height: 40, width: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  optionTextContent: { marginLeft: 16, flex: 1 },
+  optionTitle: { fontWeight: 'bold', fontSize: 15, color: colors.textMain },
+  optionDesc: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
+  daySelectorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, marginLeft: 16 },
+  daySelectorLabel: { color: colors.textMain, fontSize: 13, fontWeight: '500' },
+  daySelectorInputRow: { flexDirection: 'row', alignItems: 'center' },
+  dayInput: { fontWeight: 'bold', fontSize: 16, width: 40, textAlign: 'center' },
+});

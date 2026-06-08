@@ -1,57 +1,45 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, TextInputProps, TouchableOpacity } from 'react-native';
+import React, { useState, useMemo } from 'react';
+import { View, Text, TextInput, TextInputProps, TouchableOpacity, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useThemeColors } from '../../hooks/use-theme-colors';
 
-interface InputProps extends TextInputProps {
-  label: string;
-  iconName: keyof typeof Feather.glyphMap;
-  isPassword?: boolean;
-}
+interface InputProps extends TextInputProps { label: string; iconName: keyof typeof Feather.glyphMap; isPassword?: boolean; }
 
 export function Input({ label, iconName, isPassword = false, ...rest }: InputProps) {
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(!isPassword);
+  const colors = useThemeColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
-    <View className="w-full mb-4">
-      <Text className="text-text-muted text-[10px] font-semibold tracking-[1px] mb-1 uppercase">
-        {label}
-      </Text>
-
-      <View 
-        className={`flex-row items-center bg-surface border rounded-2xl px-4 h-14 gap-3 shadow-sm ${
-          isFocused ? "border-primary" : "border-border"
-        }`}
-      >
-        <Feather 
-          name={iconName} 
-          size={20} 
-          className={isFocused ? "text-primary" : "text-text-muted"} 
-        />
-
+    <View style={styles.container}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={[styles.inputContainer, isFocused ? styles.inputFocused : styles.inputBlurred]}>
+        <Feather name={iconName} size={20} color={isFocused ? colors.primary : colors.textMuted} />
         <TextInput
-          className="flex-1 text-text-main text-[15px] h-full"
+          style={styles.input}
           placeholderTextColor="#8E8E93"
           secureTextEntry={isPassword && !isPasswordVisible}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           {...rest} 
         />
-        
         {isPassword && (
-          <TouchableOpacity 
-            onPress={() => setIsPasswordVisible(!isPasswordVisible)}
-            className="p-2 -mr-2"
-            hitSlop={15}
-          >
-            <Feather 
-              name={isPasswordVisible ? "eye-off" : "eye"} 
-              size={20} 
-              className="text-text-muted" 
-            />
+          <TouchableOpacity onPress={() => setIsPasswordVisible(!isPasswordVisible)} style={styles.eyeButton} hitSlop={15}>
+            <Feather name={isPasswordVisible ? "eye-off" : "eye"} size={20} color={colors.textMuted} />
           </TouchableOpacity>
         )}
       </View>
     </View>
   );
 }
+
+const createStyles = (colors: any) => StyleSheet.create({
+  container: { width: '100%', marginBottom: 16 },
+  label: { color: colors.textMuted, fontSize: 10, fontWeight: '600', letterSpacing: 1, marginBottom: 4, textTransform: 'uppercase' },
+  inputContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, height: 56, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 2 },
+  inputFocused: { borderColor: colors.primary },
+  inputBlurred: { borderColor: colors.border },
+  input: { flex: 1, color: colors.textMain, fontSize: 15, height: '100%', marginLeft: 12 },
+  eyeButton: { padding: 8, marginRight: -8 },
+});

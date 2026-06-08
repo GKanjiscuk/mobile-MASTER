@@ -1,95 +1,109 @@
 import React, { useMemo } from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, ScrollView, Dimensions, StyleSheet } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 import { useThemeColors } from '../../hooks/use-theme-colors';
 import { Feather } from '@expo/vector-icons';
 
-interface Props {
-  currentBalance: number;
-  monthlySavings: number; // Saldo que sobra no mês (Entradas - Saídas)
-}
+interface Props { currentBalance: number; monthlySavings: number; historyMonthsCount?: number; }
 
-export function SavingsProjection({ currentBalance, monthlySavings }: Props) {
+export function SavingsProjection({ currentBalance, monthlySavings, historyMonthsCount }: Props) {
   const colors = useThemeColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const safeMonths = (historyMonthsCount && historyMonthsCount > 0) ? historyMonthsCount : 1;
+
+  const spacing = 45;
+  const initialSpacing = 20;
 
   const projectionData = useMemo(() => {
     const data = [];
     const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
     const startMonth = new Date().getMonth();
-
-    // Projetamos os próximos 12 meses
     for (let i = 0; i <= 11; i++) {
       const projectedValue = currentBalance + (monthlySavings * i);
-      const monthIndex = (startMonth + i) % 12;
-      
       data.push({
         value: projectedValue > 0 ? projectedValue : 0,
-        label: months[monthIndex],
-        dataPointText: i === 11 ? `R$ ${Math.round(projectedValue / 1000)}k` : undefined,
+        label: months[(startMonth + i) % 12],
+        labelTextStyle: { color: colors.textMuted, fontSize: 10 },
       });
     }
     return data;
-  }, [currentBalance, monthlySavings]);
+  }, [currentBalance, monthlySavings, colors.textMuted]);
 
+  const dynamicWidth = (projectionData.length * spacing) + initialSpacing;
   const totalInOneYear = currentBalance + (monthlySavings * 12);
+  const isPositive = currentBalance >= 0;
 
   return (
-    <View className="bg-surface border border-border rounded-[24px] p-6 mb-8 shadow-sm">
-      <View className="flex-row items-center justify-between mb-6">
+    <View style={styles.container}>
+      <View style={styles.headerRow}>
         <View>
-          <Text className="text-text-main text-[16px] font-bold">Projeção de Economia</Text>
-          <Text className="text-text-muted text-[12px]">Estimativa para os próximos 12 meses</Text>
+          <Text style={styles.title}>Projeção de Economia</Text>
+          <Text style={styles.subtitle}>Arraste para o lado para ver o futuro</Text>
         </View>
-        <View className="bg-primary/10 p-2 rounded-full">
+        <View style={styles.iconBox}>
           <Feather name="trending-up" size={18} color={colors.primary} />
         </View>
       </View>
 
-      <View className="mb-6">
-        <LineChart
-          data={projectionData}
-          height={180}
-          width={280}
-          initialSpacing={10}
-          color={colors.primary}
-          thickness={3}
-          hideRules
-          hideYAxisText
-          yAxisColor="transparent"
-          xAxisColor={colors.border}
-          noOfSections={3}
-          areaChart
-          startFillColor={colors.primary}
-          endFillColor="transparent"
-          startOpacity={0.2}
-          endOpacity={0}
-          spacing={35}
-          dataPointsColor={colors.primary}
-          pointerConfig={{
-            pointerStripColor: colors.primary,
-            pointerStripWidth: 2,
-            pointerColor: colors.primary,
-            radius: 4,
-            pointerLabelComponent: (items: any) => (
-              <View className="bg-text-main px-2 py-1 rounded-lg">
-                <Text className="text-white text-[10px] font-bold">R$ {items[0].value.toLocaleString('pt-BR')}</Text>
-              </View>
-            ),
-          }}
-        />
+      <View style={styles.chartContainer}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled={true} contentContainerStyle={{ paddingRight: 20 }}>
+          <LineChart
+            data={projectionData} height={180} width={dynamicWidth} initialSpacing={initialSpacing} spacing={spacing} color={colors.primary} thickness={3} hideRules hideYAxisText yAxisColor="transparent" xAxisColor={colors.border} noOfSections={3} areaChart startFillColor={colors.primary} endFillColor="transparent" startOpacity={0.2} endOpacity={0} dataPointsColor={colors.primary} focusEnabled showValuesAsDataPointsText={false}
+            pointerConfig={{ pointerStripColor: colors.primary, pointerStripWidth: 2, pointerColor: colors.primary, radius: 4, pointerLabelHeight: 34, shiftPointerLabelX: -40,
+              pointerLabelComponent: (items: any) => {
+                if (!items || !items[0]) return null;
+                return (
+                  <View style={{ width: 120, alignItems: 'center', justifyContent: 'center', zIndex: 999 }}>
+                    <View style={styles.tooltipBox}>
+                      <Text style={styles.tooltipText}>R$ {items[0].value.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}</Text>
+                    </View>
+                  </View>
+                );
+              },
+            }}
+          />
+        </ScrollView>
       </View>
 
-      <View className="border-t border-border pt-4">
-        <Text className="text-text-muted text-[11px] uppercase font-bold tracking-wider">Patrimônio Estimado (1 ano)</Text>
-        <Text className="text-text-main text-[22px] font-extrabold mt-1">
-          R$ {totalInOneYear.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+      <View style={styles.footerSection}>
+        <Text style={styles.footerDesc}>
+          {isPositive ? (
+            <>Você poupou <Text style={styles.textSuccess}>R$ {currentBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</Text> da sua renda nos últimos {safeMonths} {safeMonths === 1 ? 'mês' : 'meses'}.</>
+          ) : (
+            <>Seus gastos ultrapassaram sua renda em <Text style={styles.textDanger}>R$ {Math.abs(currentBalance).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</Text> nos últimos {safeMonths} {safeMonths === 1 ? 'mês' : 'meses'}.</>
+          )} Continuando com esse padrão, essa é a projeção:
         </Text>
-        <Text className={`text-[12px] font-bold mt-1 ${monthlySavings >= 0 ? 'text-success' : 'text-danger'}`}>
-          {monthlySavings >= 0 
-            ? `+ R$ ${(monthlySavings * 12).toLocaleString('pt-BR')} economizados no período`
-            : `Alerta: Ritmo de gastos atual reduz seu patrimônio.`}
-        </Text>
+        
+        <View style={styles.footerBottomRow}>
+          <View>
+            <Text style={styles.estimateLabel}>Patrimônio Estimado (em 1 ano)</Text>
+            <Text style={styles.estimateValue}>R$ {totalInOneYear.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</Text>
+          </View>
+          <View style={styles.badgeBox}>
+            <Text style={styles.badgeText}>ESTIMATIVA</Text>
+          </View>
+        </View>
       </View>
     </View>
   );
 }
+
+const createStyles = (colors: any) => StyleSheet.create({
+  container: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 24, padding: 24, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 2 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 },
+  title: { color: colors.textMain, fontSize: 16, fontWeight: 'bold' },
+  subtitle: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
+  iconBox: { backgroundColor: colors.primary + '1A', padding: 8, borderRadius: 20 },
+  chartContainer: { marginBottom: 24 },
+  tooltipBox: { backgroundColor: colors.textMain, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 3.84, elevation: 5 },
+  tooltipText: { color: colors.surface, fontSize: 11, fontWeight: 'bold' },
+  footerSection: { borderTopWidth: 1, borderColor: colors.border, paddingTop: 20 },
+  footerDesc: { color: colors.textMuted, fontSize: 13, lineHeight: 20, marginBottom: 16 },
+  textSuccess: { fontWeight: 'bold', color: colors.success || '#34C759' },
+  textDanger: { fontWeight: 'bold', color: colors.danger },
+  footerBottomRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  estimateLabel: { color: colors.textMuted, fontSize: 10, textTransform: 'uppercase', fontWeight: 'bold', letterSpacing: 1 },
+  estimateValue: { color: colors.textMain, fontSize: 26, fontWeight: '900', marginTop: 4, letterSpacing: -0.5 },
+  badgeBox: { backgroundColor: (colors.success || '#34C759') + '1A', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, marginBottom: 4 },
+  badgeText: { color: colors.success || '#34C759', fontSize: 10, fontWeight: 'bold' },
+});

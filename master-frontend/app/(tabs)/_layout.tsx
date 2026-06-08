@@ -4,10 +4,14 @@ import { ActivityIndicator, View, StyleSheet } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { CustomTabBar } from "../../components/layout/CustomTabBar";
 import { useThemeColors } from "../../hooks/use-theme-colors"; 
+import { useShakeToOpen } from "../../hooks/use-shake"; 
 
 export default function TabLayout() {
   const [isChecking, setIsChecking] = useState(true);
   const colors = useThemeColors(); 
+
+  
+  useShakeToOpen();
 
   useEffect(() => {
     async function checkAuth() {
@@ -15,7 +19,7 @@ export default function TabLayout() {
       if (!token) {
         router.replace("/login");
       }
-      // Tiramos a tela de loading após o redirecionamento ou validação
+      
       setIsChecking(false);
     }
     checkAuth();

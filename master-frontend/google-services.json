@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "707446759003",
+    "project_id": "master-28e62",
+    "storage_bucket": "master-28e62.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:707446759003:android:e2194ee0073e982d70297e",
+        "android_client_info": {
+          "package_name": "com.anonymous.masterfrontend"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDP1E0StTQ1fWpiWICJBR4kWH8hykwZbGU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

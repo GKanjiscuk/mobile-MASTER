@@ -15,5 +15,6 @@ public record GoalRequestDTO(
 
         String deadline,
         String icon,
-        String color
+        String color,
+        String barcode
 ) {}

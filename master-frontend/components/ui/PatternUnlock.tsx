@@ -1,21 +1,13 @@
-import React, { useState, useRef } from 'react';
-import { View, PanResponder, StyleSheet } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { View, PanResponder, StyleSheet, InteractionManager } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { useThemeColors } from '../../hooks/use-theme-colors'; 
 
 interface PatternUnlockProps {
   onComplete: (pattern: number[]) => void;
   containerSize?: number;
+  disabled?: boolean;
 }
-
-const CONTAINER_SIZE = 280; 
-const PADDING = 42; 
-const GAP = (CONTAINER_SIZE - PADDING * 2) / 2;
-
-const getDotCoords = (index: number) => ({
-  x: PADDING + (index % 3) * GAP,
-  y: PADDING + Math.floor(index / 3) * GAP,
-});
 
 const getIntermediateDot = (start: number, end: number) => {
   const crossOvers: Record<string, number> = {
@@ -31,32 +23,64 @@ const getIntermediateDot = (start: number, end: number) => {
   return crossOvers[`${start}-${end}`];
 };
 
-export function PatternUnlock({ onComplete }: PatternUnlockProps) {
+export function PatternUnlock({ onComplete, containerSize = 280, disabled = false }: PatternUnlockProps) {
   const [pattern, setPattern] = useState<number[]>([]);
   const [currentPos, setCurrentPos] = useState<{ x: number; y: number } | null>(null);
   
   const patternRef = useRef<number[]>([]);
-  const colors = useThemeColors(); // <--- Chamamos o nosso Hook aqui
+  const colors = useThemeColors(); 
+
+  // ✅ CORREÇÃO DE TYPESCRIPT AQUI: Tipagem nativa compatível com React Native e valor inicial 'null'
+  const timerComplete = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timerReset = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerComplete.current) clearTimeout(timerComplete.current);
+      if (timerReset.current) clearTimeout(timerReset.current);
+    };
+  }, []);
+
+  const PADDING = 42; 
+  const GAP = (containerSize - PADDING * 2) / 2;
+
+  const getDotCoords = (index: number) => ({
+    x: PADDING + (index % 3) * GAP,
+    y: PADDING + Math.floor(index / 3) * GAP,
+  });
 
   const panResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponder: () => !disabled,
+      onMoveShouldSetPanResponder: () => !disabled,
       onPanResponderGrant: (evt) => {
+        if (disabled) return;
+        if (timerComplete.current) clearTimeout(timerComplete.current);
+        if (timerReset.current) clearTimeout(timerReset.current);
+        
         patternRef.current = [];
         setPattern([]);
         handleTouch(evt.nativeEvent.locationX, evt.nativeEvent.locationY);
       },
       onPanResponderMove: (evt) => {
+        if (disabled) return;
         setCurrentPos({ x: evt.nativeEvent.locationX, y: evt.nativeEvent.locationY });
         handleTouch(evt.nativeEvent.locationX, evt.nativeEvent.locationY);
       },
       onPanResponderRelease: () => {
+        if (disabled) return;
         setCurrentPos(null);
+        
         if (patternRef.current.length > 0) {
-          onComplete(patternRef.current);
+          const finalPattern = [...patternRef.current];
           
-          setTimeout(() => {
+          timerComplete.current = setTimeout(() => {
+            InteractionManager.runAfterInteractions(() => {
+              onComplete(finalPattern);
+            });
+          }, 150);
+          
+          timerReset.current = setTimeout(() => {
             patternRef.current = [];
             setPattern([]);
           }, 1000);
@@ -97,22 +121,29 @@ export function PatternUnlock({ onComplete }: PatternUnlockProps) {
   return (
     <View
       {...panResponder.panHandlers}
-      className="bg-surface border border-border rounded-[32px] overflow-hidden shadow-lg shadow-black/5"
-      style={{ width: CONTAINER_SIZE, height: CONTAINER_SIZE }}
+      style={[
+        styles.container, 
+        { 
+          width: containerSize, 
+          height: containerSize, 
+          backgroundColor: colors.surface, 
+          borderColor: colors.border 
+        }
+      ]}
     >
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         
         <Svg width="100%" height="100%">
-          {pattern.map((dot, index) => {
-            if (index === 0) return null;
-            const prev = getDotCoords(pattern[index - 1]);
+          {pattern.length > 1 && pattern.slice(1).map((dot, index) => {
+            const prevDot = pattern[index]; 
+            const prev = getDotCoords(prevDot);
             const curr = getDotCoords(dot);
             return (
               <Line 
-                key={`line-${index}`} 
+                key={`line-${prevDot}-${dot}`} 
                 x1={prev.x} y1={prev.y} 
                 x2={curr.x} y2={curr.y} 
-                stroke={colors.primary} // <--- Corrigido com o Hook
+                stroke={colors.primary} 
                 strokeWidth="4" 
                 strokeLinecap="round" 
               />
@@ -121,11 +152,12 @@ export function PatternUnlock({ onComplete }: PatternUnlockProps) {
           
           {currentPos && pattern.length > 0 && (
             <Line
+              key="tracking-line"
               x1={getDotCoords(pattern[pattern.length - 1]).x}
               y1={getDotCoords(pattern[pattern.length - 1]).y}
               x2={currentPos.x}
               y2={currentPos.y}
-              stroke={colors.primary} // <--- Corrigido com o Hook
+              stroke={colors.primary} 
               strokeWidth="4"
               strokeLinecap="round"
               opacity={0.6} 
@@ -139,15 +171,16 @@ export function PatternUnlock({ onComplete }: PatternUnlockProps) {
           
           return (
             <View
-              key={i}
-              className={`absolute w-14 h-14 -ml-7 -mt-7 rounded-full items-center justify-center border-2 ${
-                isActive ? 'border-primary bg-primary/10' : 'border-border bg-transparent'
-              }`}
-              style={{ left: coords.x, top: coords.y }}
+              key={`dot-${i}`}
+              style={[
+                styles.dotContainer,
+                { left: coords.x, top: coords.y },
+                isActive 
+                  ? { borderColor: colors.primary, backgroundColor: colors.primary + '1A' } 
+                  : { borderColor: colors.border, backgroundColor: 'transparent' }
+              ]}
             >
-              {isActive && (
-                <View className="w-3.5 h-3.5 rounded-full bg-primary" />
-              )}
+              <View style={[styles.dotActive, { backgroundColor: colors.primary, opacity: isActive ? 1 : 0 }]} />
             </View>
           );
         })}
@@ -155,3 +188,32 @@ export function PatternUnlock({ onComplete }: PatternUnlockProps) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    borderRadius: 32,
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  dotContainer: {
+    position: 'absolute',
+    width: 56,
+    height: 56,
+    marginLeft: -28,
+    marginTop: -28,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+  },
+  dotActive: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+  }
+});

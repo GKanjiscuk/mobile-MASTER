@@ -1,15 +1,16 @@
-import React, { useState, useCallback, useMemo } from "react";
-import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFocusEffect, router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
-import * as SecureStore from "expo-secure-store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Slider from '@react-native-community/slider';
+import { router, useFocusEffect } from "expo-router";
+import * as SecureStore from "expo-secure-store";
+import React, { useCallback, useMemo, useState } from "react";
+import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { apiFetch } from "@/services/api";
-import { useThemeColors } from "../../hooks/use-theme-colors"; 
 import { CustomAlert } from "../../components/ui/CustomAlert";
+import { useThemeColors } from "../../hooks/use-theme-colors";
+import { getStyles } from "../../styles/budgets.styles"; // ✅ CSS EXTERNO IMPORTADO
 
 interface Transaction { id: string; amount: number; type: "INCOME" | "EXPENSE"; date: string; categoryId: string | null; categoryName: string | null; categoryIsEssential: boolean; }
 interface Category { id: string; name: string; color: string; icon: string; budgetLimit: number | null; }
@@ -17,16 +18,18 @@ interface Goal { id: string; title: string; targetAmount: number; currentAmount:
 
 const DEFAULT_RULES = { essentials: 50, wants: 30, investments: 20 };
 
-export default function PlanningScreen() {
+export default function BudgetsScreen() {
   const insets = useSafeAreaInsets();
   const colors = useThemeColors(); 
+  const styles = useMemo(() => getStyles(colors), [colors]); // ✅ ESTILOS APLICADOS
   
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   
   const [isLoading, setIsLoading] = useState(true);
-  const [userIncome, setUserIncome] = useState<number>(0);
+  
+  const [baseIncome, setBaseIncome] = useState<number>(0); 
   const [showAllBudgets, setShowAllBudgets] = useState(false);
 
   const [goalToDelete, setGoalToDelete] = useState<Goal | null>(null);
@@ -44,9 +47,6 @@ export default function PlanningScreen() {
   );
 
   const loadUserData = async () => {
-    const income = await SecureStore.getItemAsync("master_user_income");
-    if (income) setUserIncome(parseFloat(income));
-
     const savedRules = await AsyncStorage.getItem("master_budget_rules");
     if (savedRules) {
       const parsed = JSON.parse(savedRules);
@@ -64,7 +64,28 @@ export default function PlanningScreen() {
         apiFetch("/goals", { method: "GET" })
       ]);
       
-      if (txRes.ok) setTransactions(await txRes.json());
+      if (txRes.ok) {
+        const txs = await txRes.json();
+        setTransactions(txs);
+
+        const currentDate = new Date();
+        let currentMonthIncome = 0;
+        
+        txs.forEach((tx: Transaction) => {
+          const txDate = new Date(tx.date);
+          if (tx.type === "INCOME" && txDate.getMonth() === currentDate.getMonth() && txDate.getFullYear() === currentDate.getFullYear()) {
+            currentMonthIncome += tx.amount;
+          }
+        });
+
+        if (currentMonthIncome === 0) {
+            const profileIncome = await SecureStore.getItemAsync("master_user_income");
+            if (profileIncome) setBaseIncome(parseFloat(profileIncome));
+        } else {
+            setBaseIncome(currentMonthIncome);
+        }
+      }
+      
       if (catRes.ok) setCategories(await catRes.json());
       if (goalsRes.ok) setGoals(await goalsRes.json());
     } catch (error) {
@@ -117,11 +138,11 @@ export default function PlanningScreen() {
     });
 
     return {
-      essenciais: { spent: gastosEssenciais, limit: userIncome * (budgetRules.essentials / 100) },
-      livres: { spent: gastosLivres, limit: userIncome * (budgetRules.wants / 100) },
-      investimentos: { spent: totalInvestido, limit: userIncome * (budgetRules.investments / 100) }
+      essenciais: { spent: gastosEssenciais, limit: baseIncome * (budgetRules.essentials / 100) },
+      livres: { spent: gastosLivres, limit: baseIncome * (budgetRules.wants / 100) },
+      investimentos: { spent: totalInvestido, limit: baseIncome * (budgetRules.investments / 100) }
     };
-  }, [transactions, userIncome, budgetRules]);
+  }, [transactions, baseIncome, budgetRules]);
 
   const individualBudgets = useMemo(() => {
     const categorySpent: Record<string, number> = {};
@@ -150,6 +171,7 @@ export default function PlanningScreen() {
 
   const formatCurrency = (value: number) => value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+  // ✅ COMPONENTE INTERNO USANDO O STYLESHEET
   const ProgressCard = ({ title, subtitle, current, target, color, iconName, isGoal = false, onLongPress = undefined }: any) => {
     const percentage = target > 0 ? Math.min((current / target) * 100, 100) : 0;
     const isOverBudget = !isGoal && target > 0 && current > target;
@@ -162,35 +184,34 @@ export default function PlanningScreen() {
         activeOpacity={onLongPress ? 0.7 : 1}
         onLongPress={onLongPress}
         delayLongPress={500}
-        className="bg-surface p-5 rounded-[20px] border mb-4 shadow-sm" 
-        style={{ borderColor: isOverBudget ? `${colors.danger}40` : colors.border }}
+        style={[styles.pcContainer, { borderColor: isOverBudget ? `${colors.danger}40` : colors.border }]}
       >
-        <View className="flex-row items-center justify-between mb-4">
-          <View className="flex-row items-center flex-1">
-            <View className="w-10 h-10 rounded-full items-center justify-center mr-3" style={{ backgroundColor: `${barColor}15` }}>
+        <View style={styles.pcHeader}>
+          <View style={styles.pcLeft}>
+            <View style={[styles.pcIconWrapper, { backgroundColor: `${barColor}15` }]}>
               <Feather name={iconName} size={18} color={barColor} />
             </View>
-            <View className="flex-1 pr-2">
-              <Text className="text-text-main text-[16px] font-bold" numberOfLines={1}>{title}</Text>
-              <Text className="text-text-muted text-[12px] mt-0.5" numberOfLines={1}>{subtitle}</Text>
+            <View style={styles.pcTextWrapper}>
+              <Text style={styles.pcTitle} numberOfLines={1}>{title}</Text>
+              <Text style={styles.pcSubtitle} numberOfLines={1}>{subtitle}</Text>
             </View>
           </View>
-          <View className="items-end">
-            <Text className={`text-[15px] font-bold ${isOverBudget ? "text-danger" : "text-text-main"}`} style={{ fontVariant: ['tabular-nums'] }}>
+          <View style={styles.pcRight}>
+            <Text style={[styles.pcAmount, isOverBudget ? styles.textDanger : styles.textMain]}>
               R$ {formatCurrency(current)}
             </Text>
-            <Text className="text-text-muted text-[11px] mt-0.5 font-medium">
+            <Text style={styles.pcTarget}>
               {isGoal ? "meta" : "limite"} R$ {formatCurrency(target)}
             </Text>
           </View>
         </View>
 
-        <View className="h-[6px] w-full bg-background border border-border rounded-full overflow-hidden">
-          <View className="h-full rounded-full" style={{ width: `${percentage}%`, backgroundColor: barColor }} />
+        <View style={styles.pbTrack}>
+          <View style={[styles.pbFill, { width: `${percentage}%`, backgroundColor: barColor }]} />
         </View>
 
         {isOverBudget && (
-          <Text className="text-danger text-[11px] font-bold mt-3">Limite ultrapassado neste mês.</Text>
+          <Text style={styles.pcOverBudgetWarn}>Limite ultrapassado neste mês.</Text>
         )}
       </TouchableOpacity>
     );
@@ -199,37 +220,37 @@ export default function PlanningScreen() {
   const totalTempPercentage = tempRules.essentials + tempRules.wants + tempRules.investments;
 
   return (
-    <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       {isLoading ? (
-        <View className="flex-1 items-center justify-center">
+        <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
-        <ScrollView contentContainerClassName="px-6 pt-8 pb-40" showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           
-          {userIncome === 0 && (
-            <View className="bg-[#FF9F0A]/10 border border-[#FF9F0A]/20 p-4 rounded-2xl mb-6 shadow-sm">
-               <Text className="text-[#FF9F0A] text-[12px] font-bold text-center">
-                 Defina a sua renda no perfil para ativar os cálculos automáticos.
+          {baseIncome === 0 && !isEditingRules && (
+            <View style={styles.warningBox}>
+               <Text style={styles.warningText}>
+                 Nenhuma entrada registrada este mês. Edite o orçamento para definir um valor base.
                </Text>
             </View>
           )}
 
-          <View className="flex-row justify-between items-end mb-6">
+          <View style={styles.sectionHeader}>
             <View>
-              <Text className="text-text-main text-[24px] font-extrabold tracking-tight">Orçamentos</Text>
-              <Text className="text-text-muted text-[13px] mt-1 font-medium">Gerencie e consulte seus orçamentos.</Text>
+              <Text style={styles.sectionTitle}>Orçamentos</Text>
+              <Text style={styles.sectionSubtitle}>Gerencie e consulte seus orçamentos.</Text>
             </View>
-            <View className="flex-row">
+            <View style={styles.headerActions}>
               {individualBudgets.length > 0 && !isEditingRules && (
-                <TouchableOpacity onPress={() => setShowAllBudgets(!showAllBudgets)} className="flex-row items-center py-1 pl-2 mr-3">
-                  <Text className="text-primary text-[13px] font-bold mr-1">{showAllBudgets ? "Ocultar" : "Ver todos"}</Text>
+                <TouchableOpacity onPress={() => setShowAllBudgets(!showAllBudgets)} style={styles.textButton}>
+                  <Text style={styles.textButtonLabel}>{showAllBudgets ? "Ocultar" : "Ver todos"}</Text>
                   <Feather name={showAllBudgets ? "chevron-up" : "chevron-right"} size={16} color={colors.primary} />
                 </TouchableOpacity>
               )}
               <TouchableOpacity 
                 onPress={() => isEditingRules ? saveBudgetRules() : setIsEditingRules(true)} 
-                className={`flex-row items-center justify-center w-10 h-10 rounded-full border ${isEditingRules ? 'bg-primary border-primary' : 'bg-surface border-border'}`}
+                style={[styles.iconButton, isEditingRules ? styles.iconButtonActive : styles.iconButtonInactive]}
               >
                 <Feather name={isEditingRules ? "check" : "sliders"} size={16} color={isEditingRules ? '#FFF' : colors.primary} />
               </TouchableOpacity>
@@ -237,22 +258,37 @@ export default function PlanningScreen() {
           </View>
 
           {isEditingRules ? (
-            <View className="bg-surface border border-border rounded-[24px] p-6 mb-6 shadow-sm">
-              <View className="flex-row justify-between items-center mb-6 border-b border-border pb-4">
-                <Text className="text-text-main font-bold text-[16px]">Ajustar Limites</Text>
-                <Text className={`font-bold text-[14px] ${totalTempPercentage > 100 ? 'text-danger' : totalTempPercentage === 100 ? 'text-success' : 'text-text-muted'}`}>
+            <View style={styles.editCard}>
+              <View style={styles.editHeader}>
+                <Text style={styles.editTitle}>Ajustar Limites</Text>
+                <Text style={[styles.editAllocationText, totalTempPercentage > 100 ? styles.textDanger : totalTempPercentage === 100 ? styles.textSuccess : styles.textMuted]}>
                   {totalTempPercentage}% alocado
                 </Text>
               </View>
 
-              {/* Slider Essenciais */}
-              <View className="mb-6">
-                <View className="flex-row justify-between items-center mb-2">
-                  <View className="flex-row items-center">
-                    <Feather name="shield" size={16} color={colors.primary} className="mr-2" />
-                    <Text className="text-text-main font-bold ml-2">Necessidades</Text>
+              <View style={styles.baseIncomeBox}>
+                <Text style={styles.baseIncomeLabel}>Base de Cálculo (R$)</Text>
+                <View style={styles.baseIncomeInputRow}>
+                    <Feather name="dollar-sign" size={16} color={colors.primary} />
+                    <TextInput 
+                      value={baseIncome.toString()}
+                      onChangeText={(txt) => setBaseIncome(Number(txt.replace(/\D/g, '')))}
+                      keyboardType="numeric"
+                      style={styles.baseIncomeInput}
+                    />
+                </View>
+                <Text style={styles.baseIncomeHint}>
+                  Calculado automaticamente a partir das suas receitas do mês, mas é possível editar livremente.
+                </Text>
+              </View>
+
+              <View style={styles.sliderGroup}>
+                <View style={styles.sliderHeader}>
+                  <View style={styles.sliderLabelRow}>
+                    <Feather name="shield" size={16} color={colors.primary} />
+                    <Text style={styles.sliderLabelText}>Necessidades</Text>
                   </View>
-                  <Text className="text-primary font-bold">{tempRules.essentials}%</Text>
+                  <Text style={[styles.sliderValueText, { color: colors.primary }]}>{tempRules.essentials}%</Text>
                 </View>
                 <Slider
                   style={{ width: "100%", height: 40 }}
@@ -263,19 +299,18 @@ export default function PlanningScreen() {
                   maximumTrackTintColor={colors.border}
                   thumbTintColor={colors.primary}
                 />
-                <Text className="text-text-muted text-[11px] text-right mt-1">
-                  Equivale a R$ {formatCurrency(userIncome * (tempRules.essentials / 100))}
+                <Text style={styles.sliderHint}>
+                  Equivale a R$ {formatCurrency(baseIncome * (tempRules.essentials / 100))}
                 </Text>
               </View>
 
-              {/* Slider Livres */}
-              <View className="mb-6">
-                <View className="flex-row justify-between items-center mb-2">
-                  <View className="flex-row items-center">
-                    <Feather name="star" size={16} color="#BF5AF2" className="mr-2" />
-                    <Text className="text-text-main font-bold ml-2">Desejos</Text>
+              <View style={styles.sliderGroup}>
+                <View style={styles.sliderHeader}>
+                  <View style={styles.sliderLabelRow}>
+                    <Feather name="star" size={16} color="#BF5AF2" />
+                    <Text style={styles.sliderLabelText}>Desejos</Text>
                   </View>
-                  <Text style={{ color: "#BF5AF2", fontWeight: "bold" }}>{tempRules.wants}%</Text>
+                  <Text style={[styles.sliderValueText, { color: '#BF5AF2' }]}>{tempRules.wants}%</Text>
                 </View>
                 <Slider
                   style={{ width: "100%", height: 40 }}
@@ -286,19 +321,18 @@ export default function PlanningScreen() {
                   maximumTrackTintColor={colors.border}
                   thumbTintColor="#BF5AF2"
                 />
-                <Text className="text-text-muted text-[11px] text-right mt-1">
-                  Equivale a R$ {formatCurrency(userIncome * (tempRules.wants / 100))}
+                <Text style={styles.sliderHint}>
+                  Equivale a R$ {formatCurrency(baseIncome * (tempRules.wants / 100))}
                 </Text>
               </View>
 
-              {/* Slider Investimentos */}
-              <View className="mb-2">
-                <View className="flex-row justify-between items-center mb-2">
-                  <View className="flex-row items-center">
-                    <Feather name="trending-up" size={16} color="#0A84FF" className="mr-2" />
-                    <Text className="text-text-main font-bold ml-2">Investimentos</Text>
+              <View style={[styles.sliderGroup, { marginBottom: 0 }]}>
+                <View style={styles.sliderHeader}>
+                  <View style={styles.sliderLabelRow}>
+                    <Feather name="trending-up" size={16} color="#0A84FF" />
+                    <Text style={styles.sliderLabelText}>Investimentos</Text>
                   </View>
-                  <Text style={{ color: "#0A84FF", fontWeight: "bold" }}>{tempRules.investments}%</Text>
+                  <Text style={[styles.sliderValueText, { color: '#0A84FF' }]}>{tempRules.investments}%</Text>
                 </View>
                 <Slider
                   style={{ width: "100%", height: 40 }}
@@ -309,8 +343,8 @@ export default function PlanningScreen() {
                   maximumTrackTintColor={colors.border}
                   thumbTintColor="#0A84FF"
                 />
-                <Text className="text-text-muted text-[11px] text-right mt-1">
-                  Equivale a R$ {formatCurrency(userIncome * (tempRules.investments / 100))}
+                <Text style={styles.sliderHint}>
+                  Equivale a R$ {formatCurrency(baseIncome * (tempRules.investments / 100))}
                 </Text>
               </View>
             </View>
@@ -323,38 +357,35 @@ export default function PlanningScreen() {
           )}
 
           {showAllBudgets && individualBudgets.length > 0 && !isEditingRules && (
-            <View className="mt-2 mb-2">
-              <Text className="text-text-muted text-[11px] font-bold uppercase tracking-wider mb-3 ml-1">Limites por Categoria</Text>
+            <View style={{ marginTop: 8, marginBottom: 8 }}>
+              <Text style={styles.categoryLimitsLabel}>Limites por Categoria</Text>
               {individualBudgets.map(budget => (
                 <ProgressCard key={budget.id} title={budget.title} subtitle="Limite personalizado" current={budget.spent} target={budget.limit} color={budget.color} iconName={budget.iconName} />
               ))}
             </View>
           )}
 
-          <View className="h-[1px] w-full bg-border my-8" />
+          <View style={styles.separator} />
 
           {/* SESSÃO DE METAS */}
-          <View className="flex-row justify-between items-end mb-6">
+          <View style={styles.sectionHeader}>
             <View>
-              <Text className="text-text-main text-[24px] font-extrabold tracking-tight">Metas</Text>
-              <Text className="text-text-muted text-[13px] mt-1 font-medium">Os seus sonhos e objetivos</Text>
+              <Text style={styles.sectionTitle}>Metas</Text>
+              <Text style={styles.sectionSubtitle}>Os seus sonhos e objetivos</Text>
             </View>
-            <TouchableOpacity onPress={() => router.push('/new-goal')} className="flex-row items-center py-1 pl-2">
-              <Text className="text-primary text-[13px] font-bold mr-1">Nova</Text>
+            <TouchableOpacity onPress={() => router.push('/new-goal')} style={styles.textButton}>
+              <Text style={styles.textButtonLabel}>Nova</Text>
               <Feather name="plus" size={16} color={colors.primary} />
             </TouchableOpacity>
           </View>
 
           {goals.length === 0 ? (
-            <TouchableOpacity 
-              onPress={() => router.push('/new-goal')}
-              className="bg-surface border border-dashed border-border rounded-[20px] p-6 items-center justify-center shadow-sm"
-            >
-              <View className="w-12 h-12 bg-primary/10 rounded-full items-center justify-center mb-3">
+            <TouchableOpacity onPress={() => router.push('/new-goal')} style={styles.emptyGoalsCard}>
+              <View style={styles.emptyGoalsIconBox}>
                 <Feather name="target" size={20} color={colors.primary} />
               </View>
-              <Text className="text-text-main font-bold text-[14px]">Nenhuma meta definida</Text>
-              <Text className="text-text-muted text-[12px] mt-1 text-center">Clique aqui para criar o seu primeiro objetivo financeiro.</Text>
+              <Text style={styles.emptyGoalsTitle}>Nenhuma meta definida</Text>
+              <Text style={styles.emptyGoalsDesc}>Clique aqui para criar o seu primeiro objetivo financeiro.</Text>
             </TouchableOpacity>
           ) : (
             goals.map((goal) => (

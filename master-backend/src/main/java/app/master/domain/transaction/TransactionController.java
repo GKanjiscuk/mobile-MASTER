@@ -2,10 +2,7 @@ package app.master.domain.transaction;
 
 import app.master.domain.category.dto.CategoryAnomalyDTO;
 import app.master.domain.category.dto.BudgetSummaryDTO;
-import app.master.domain.transaction.dto.OverviewReportDTO;
-import app.master.domain.transaction.dto.SubscriptionSuggestionDTO;
-import app.master.domain.transaction.dto.TransactionRequestDTO;
-import app.master.domain.transaction.dto.TransactionResponseDTO;
+import app.master.domain.transaction.dto.*;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -78,5 +75,16 @@ public class TransactionController {
     @GetMapping("/reports/overview")
     public ResponseEntity<OverviewReportDTO> getOverviewReport() {
         return ResponseEntity.ok(transactionService.getMonthlyOverview());
+    }
+
+    @GetMapping("/reports/trends")
+    public ResponseEntity<List<MonthlyTrendDTO>> getTrends() {
+        return ResponseEntity.ok(transactionService.getExpenseTrends());
+    }
+
+    @PostMapping("/seed")
+    public ResponseEntity<java.util.Map<String, String>> seedData() {
+        transactionService.seedHistoricalData();
+        return ResponseEntity.ok(java.util.Map.of("message", "Sucesso! Foram gerados 6 meses de dados históricos no seu banco."));
     }
 }

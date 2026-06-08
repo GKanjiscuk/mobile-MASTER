@@ -16,6 +16,7 @@
       "supportsTablet": true
     },
     "android": {
+      "googleServicesFile": "./google-services.json",
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -24,7 +25,11 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "package": "com.anonymous.masterfrontend"
     },
     "web": {
       "output": "static",
@@ -44,11 +49,34 @@
           }
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "O MASTER precisa do microfone para adicionar transações por voz.",
+          "speechRecognitionPermission": "O MASTER precisa reconhecer sua voz para preencher os dados."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraPropertiesInGradle": {
+              "android.enableJetifier": true
+            }
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "0dfffd04-dce0-4390-a1b1-ec02b3d889d7"
+      }
     }
   }
 }

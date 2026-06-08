@@ -6,5 +6,7 @@ public record UserUpdateDTO(
         BigDecimal monthlyIncome,
         String incomeType,
         Integer incomeDay,
-        String primaryGoal
+        String primaryGoal,
+
+        String phoneNumber
 ) {}

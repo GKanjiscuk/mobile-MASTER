@@ -6,10 +6,7 @@ import app.master.domain.category.dto.BudgetSummaryDTO;
 import app.master.domain.category.dto.CategoryExpenseDetailDTO;
 import app.master.domain.goal.Goal;
 import app.master.domain.goal.GoalRepository;
-import app.master.domain.transaction.dto.OverviewReportDTO;
-import app.master.domain.transaction.dto.SubscriptionSuggestionDTO;
-import app.master.domain.transaction.dto.TransactionRequestDTO;
-import app.master.domain.transaction.dto.TransactionResponseDTO;
+import app.master.domain.transaction.dto.*;
 import app.master.domain.category.Category;
 import app.master.domain.user.User;
 import app.master.domain.category.CategoryRepository;
@@ -315,5 +312,91 @@ public class TransactionService {
                 expenseComparisonPercentage,
                 topExpenses
         );
+    }
+
+    public List<MonthlyTrendDTO> getExpenseTrends() {
+        User user = getAuthenticatedUser();
+
+        java.time.LocalDateTime sixMonthsAgo = java.time.LocalDateTime.now()
+                .minusMonths(5).withDayOfMonth(1).withHour(0).withMinute(0);
+
+        List<Transaction> expenses = transactionRepository.findExpensesSince(user.getId(), sixMonthsAgo);
+
+        java.util.Map<java.time.YearMonth, List<Transaction>> byMonth = expenses.stream()
+                .collect(java.util.stream.Collectors.groupingBy(tx -> java.time.YearMonth.from(tx.getDate())));
+
+        List<MonthlyTrendDTO> trends = new java.util.ArrayList<>();
+        java.time.YearMonth current = java.time.YearMonth.now().minusMonths(5);
+        java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("MMM/yy", new java.util.Locale("pt", "BR"));
+
+        for (int i = 0; i < 6; i++) {
+            List<Transaction> txs = byMonth.getOrDefault(current, new java.util.ArrayList<>());
+
+            BigDecimal total = txs.stream()
+                    .map(Transaction::getAmount)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            java.util.Map<Category, BigDecimal> byCat = txs.stream()
+                    .collect(java.util.stream.Collectors.groupingBy(Transaction::getCategory,
+                            java.util.stream.Collectors.mapping(Transaction::getAmount, java.util.stream.Collectors.reducing(BigDecimal.ZERO, BigDecimal::add))));
+
+            List<CategoryTrendDTO> catTrends = byCat.entrySet().stream()
+                    .map(e -> new CategoryTrendDTO(e.getKey().getName(), e.getKey().getColor(), e.getValue()))
+                    .sorted((a, b) -> b.amount().compareTo(a.amount()))
+                    .toList();
+
+            String monthLabel = current.format(formatter).toUpperCase();
+            trends.add(new MonthlyTrendDTO(monthLabel, total, catTrends));
+
+            current = current.plusMonths(1);
+        }
+        return trends;
+    }
+
+    @Transactional
+    public void seedHistoricalData() {
+        User user = getAuthenticatedUser();
+
+        List<Category> categories = categoryRepository.findDefaultAndUserCategories(user.getEmail());
+        if (categories.isEmpty()) {
+            throw new RuntimeException("Você precisa criar pelo menos uma categoria no app antes de popular o banco!");
+        }
+
+        java.util.Random random = new java.util.Random();
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+
+        for (int i = 5; i >= 0; i--) {
+            java.time.LocalDateTime monthDate = now.minusMonths(i);
+
+            // ✅ CORREÇÃO: Adicionada a categoria ao salário para respeitar a constraint do banco
+            Category salaryCategory = categories.get(0);
+
+            Transaction salary = Transaction.builder()
+                    .description("Salário Mensal")
+                    .amount(java.math.BigDecimal.valueOf(5200.00))
+                    .type(TransactionType.INCOME)
+                    .date(monthDate.withDayOfMonth(5).withHour(10).withMinute(0))
+                    .category(salaryCategory)
+                    .user(user)
+                    .build();
+            transactionRepository.save(salary);
+
+            int numExpenses = 5 + random.nextInt(8);
+            for (int j = 0; j < numExpenses; j++) {
+                Category cat = categories.get(random.nextInt(categories.size()));
+
+                double randomAmount = 30 + (400 * random.nextDouble());
+
+                Transaction expense = Transaction.builder()
+                        .description("Gasto gerado: " + cat.getName())
+                        .amount(java.math.BigDecimal.valueOf(randomAmount).setScale(2, java.math.RoundingMode.HALF_UP))
+                        .type(TransactionType.EXPENSE)
+                        .date(monthDate.withDayOfMonth(1 + random.nextInt(27)).withHour(14).withMinute(30))
+                        .category(cat)
+                        .user(user)
+                        .build();
+                transactionRepository.save(expense);
+            }
+        }
     }
 }

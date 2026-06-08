@@ -1,10 +1,11 @@
-import React from 'react';
-import { View, TouchableOpacity, Text } from 'react-native';
-import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Feather } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { router } from 'expo-router';
+import React, { useMemo } from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColors } from '../../hooks/use-theme-colors';
+import { getStyles } from '../../styles/custom-tab-bar.styles';
 
 const routeIcons: Record<string, keyof typeof Feather.glyphMap> = {
   index: 'home',
@@ -20,15 +21,10 @@ export function CustomTabBar({ state, descriptors, navigation }: BottomTabBarPro
   const bottomPadding = insets.bottom > 0 ? insets.bottom : 16;
   const BAR_HEIGHT = 65;
 
+  const styles = useMemo(() => getStyles(colors, bottomPadding, BAR_HEIGHT), [colors, bottomPadding, BAR_HEIGHT]);
+
   return (
-    <View 
-      className="flex-row bg-surface border-t border-border items-center absolute bottom-0 left-0 right-0 shadow-2xl shadow-black/10 dark:shadow-black"
-      style={{
-        height: BAR_HEIGHT + bottomPadding,
-        paddingBottom: bottomPadding,
-        paddingHorizontal: 8,
-      }}
-    >
+    <View style={styles.tabBarContainer}>
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
         const label = options.title !== undefined ? options.title : route.name;
@@ -36,22 +32,15 @@ export function CustomTabBar({ state, descriptors, navigation }: BottomTabBarPro
         const iconName = routeIcons[route.name] || 'circle';
 
         const onPress = () => {
-          const event = navigation.emit({
-            type: 'tabPress',
-            target: route.key,
-            canPreventDefault: true,
-          });
-
-          if (!isFocused && !event.defaultPrevented) {
-            navigation.navigate(route.name);
-          }
+          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
         };
         
         if (index < 2) {
           return (
-            <TouchableOpacity key={route.key} onPress={onPress} className="flex-1 items-center justify-center h-full">
+            <TouchableOpacity key={route.key} onPress={onPress} style={styles.tabItem}>
               <Feather name={iconName} color={isFocused ? colors.primary : colors.textMuted} size={22} />
-              <Text className={`text-[10px] mt-1.5 font-semibold ${isFocused ? 'text-primary' : 'text-text-muted'}`}>
+              <Text style={[styles.tabLabel, { color: isFocused ? colors.primary : colors.textMuted }]}>
                 {label}
               </Text>
             </TouchableOpacity>
@@ -60,16 +49,16 @@ export function CustomTabBar({ state, descriptors, navigation }: BottomTabBarPro
         return null;
       })}
 
-      <View className="items-center justify-center mx-2" style={{ marginTop: -35 }}>
+      <View style={styles.centerButtonContainer}>
         <TouchableOpacity
           onPress={() => router.push('/new-transaction')}
           activeOpacity={0.8}
-          className="bg-primary w-16 h-16 rounded-full items-center justify-center border-[6px] border-background shadow-lg shadow-primary/30"
+          style={styles.centerButton}
           hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
         >
           <Feather name="plus" color="#FFFFFF" size={32} strokeWidth={3} />
         </TouchableOpacity>
-        <View className="h-5" />
+        <View style={styles.centerButtonSpacer} />
       </View>
 
       {state.routes.map((route, index) => {
@@ -79,22 +68,15 @@ export function CustomTabBar({ state, descriptors, navigation }: BottomTabBarPro
         const iconName = routeIcons[route.name] || 'circle';
 
         const onPress = () => {
-          const event = navigation.emit({
-            type: 'tabPress',
-            target: route.key,
-            canPreventDefault: true,
-          });
-
-          if (!isFocused && !event.defaultPrevented) {
-            navigation.navigate(route.name);
-          }
+          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
         };
         
         if (index >= 2) {
           return (
-            <TouchableOpacity key={route.key} onPress={onPress} className="flex-1 items-center justify-center h-full">
+            <TouchableOpacity key={route.key} onPress={onPress} style={styles.tabItem}>
               <Feather name={iconName} color={isFocused ? colors.primary : colors.textMuted} size={22} />
-              <Text className={`text-[10px] mt-1.5 font-semibold ${isFocused ? 'text-primary' : 'text-text-muted'}`}>
+              <Text style={[styles.tabLabel, { color: isFocused ? colors.primary : colors.textMuted }]}>
                 {label}
               </Text>
             </TouchableOpacity>

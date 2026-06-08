@@ -39,6 +39,9 @@ public class Goal {
 
     private String color;
 
+    @Column(name = "barcode")
+    private String barcode;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

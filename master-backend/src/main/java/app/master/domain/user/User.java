@@ -35,6 +35,9 @@ public class User implements UserDetails {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @Column(name = "phone_number", length = 20)
+    private String phoneNumber;
+
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
@@ -53,6 +56,9 @@ public class User implements UserDetails {
     @Enumerated
     @Column(name = "primary_goal")
     private PrimaryGoal primaryGoal;
+
+    @Column(name = "expo_push_token", length = 100)
+    private String expoPushToken;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

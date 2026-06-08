@@ -36,6 +36,7 @@ public class UserService {
                 .name(dto.name())
                 .email(dto.email())
                 .passwordHash(encodedPassword)
+                .phoneNumber(dto.phoneNumber()) // NOVO CAMPO ADICIONADO AQUI 👇
                 .primaryGoal(dto.primaryGoal())
                 .build();
         userRepository.save(user);
@@ -56,6 +57,10 @@ public class UserService {
 
         if (dto.primaryGoal() != null) {
             user.setPrimaryGoal(PrimaryGoal.valueOf(dto.primaryGoal()));
+        }
+
+        if (dto.phoneNumber() != null) {
+            user.setPhoneNumber(dto.phoneNumber());
         }
 
         userRepository.save(user);

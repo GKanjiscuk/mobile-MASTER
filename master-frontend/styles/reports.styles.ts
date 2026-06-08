@@ -1,15 +1,8 @@
 import { StyleSheet } from "react-native";
 
-export const getStyles = (themeColors: any) => {
-  const colors = {
-    background: '#F2F2F7', // Fundo claro padrão (estilo iOS)
-    surface: '#FFFFFF',    // Cartões brancos
-    textMain: '#1C1C1E',   // Texto principal escuro
-    textMuted: '#8E8E93',  // Texto secundário cinza
-    border: '#E5E5EA',     // Bordas suaves
-    primary: '#00D6BA',    // O seu verde MASTER
-    danger: '#FF3B30',     // Vermelho de Alerta
-  };
+export const getStyles = (colors: any) => {
+  // A variável colors engessada foi removida daqui. 
+  // Agora usamos diretamente a variável 'colors' dinâmica do tema.
 
   return StyleSheet.create({
     container: {
@@ -62,7 +55,7 @@ export const getStyles = (themeColors: any) => {
       borderColor: 'transparent',
     },
     tabText: {
-      fontSize: 12, // Diminuido ligeiramente para acomodar 3 abas sem quebrar
+      fontSize: 12, 
       fontWeight: 'bold',
     },
     tabTextActive: {
@@ -192,7 +185,6 @@ export const getStyles = (themeColors: any) => {
       lineHeight: 20,
     },
 
-    // --- NOVOS ESTILOS: VISÃO GERAL ---
     overviewGrid: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -260,6 +252,54 @@ export const getStyles = (themeColors: any) => {
       textAlign: 'center',
       marginTop: 4,
     },
+    
+    // --- ESTILOS DOS CHIPS DE FILTRO ---
+    chipsContainer: {
+      marginBottom: 16,
+    },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: 20,
+      marginRight: 8,
+    },
+    chipActive: {
+      backgroundColor: colors.textMain,
+      borderColor: colors.textMain,
+    },
+    chipText: {
+      color: colors.textMuted,
+      fontSize: 13,
+      fontWeight: '600',
+      marginLeft: 6,
+    },
+    chipTextActive: {
+      color: colors.background,
+      fontSize: 13,
+      fontWeight: 'bold',
+      marginLeft: 6,
+    },
+    // -----------------------------------
+
+    chartContainer: {
+      backgroundColor: colors.surface, 
+      borderWidth: 1, 
+      borderColor: colors.border, 
+      borderRadius: 24, 
+      paddingVertical: 24, 
+      paddingRight: 10, 
+      alignItems: 'center',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.05,
+      shadowRadius: 2,
+      elevation: 2,
+    },
     rankingCard: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -320,7 +360,6 @@ export const getStyles = (themeColors: any) => {
       color: colors.textMuted,
       textAlign: 'right',
     },
-    // --- FIM DOS NOVOS ESTILOS ---
 
     cardContainer: {
       flexDirection: 'row',

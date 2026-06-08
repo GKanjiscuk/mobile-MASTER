@@ -40,6 +40,7 @@ public class GoalService {
                 .deadline(dto.deadline())
                 .icon(dto.icon())
                 .color(dto.color())
+                .barcode(dto.barcode())
                 .user(loggedUser)
                 .build();
 
@@ -52,7 +53,8 @@ public class GoalService {
                 savedGoal.getCurrentAmount(),
                 savedGoal.getDeadline(),
                 savedGoal.getIcon(),
-                savedGoal.getColor()
+                savedGoal.getColor(),
+                savedGoal.getBarcode()
         );
     }
 
@@ -64,7 +66,8 @@ public class GoalService {
         return myGoals.stream()
                 .map(g -> new GoalResponseDTO(
                         g.getId(), g.getTitle(), g.getTargetAmount(), g.getCurrentAmount(),
-                        g.getDeadline(), g.getIcon(), g.getColor()
+                        g.getDeadline(), g.getIcon(), g.getColor(),
+                        g.getBarcode()
                 )).toList();
     }
 

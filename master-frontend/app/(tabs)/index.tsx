@@ -2,32 +2,31 @@ import { apiFetch } from "@/services/api";
 import { Feather } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-  RefreshControl,
+    ActivityIndicator,
+    Modal,
+    RefreshControl,
+    ScrollView,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { PieChart } from "react-native-gifted-charts";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CustomAlert } from "../../components/ui/CustomAlert";
-import {
-  Transaction,
-  TransactionCard,
-} from "../../components/ui/TransactionCard";
+import { Transaction, TransactionCard } from "../../components/ui/TransactionCard";
 import { useThemeColors } from "../../hooks/use-theme-colors";
+import { getStyles } from "../../styles/home.styles";
 
-// ✅ COMPONENTE MOVIDO PARA FORA: Evita bugs de re-renderização e perda de referência do hook de cor
-const QuickAction = ({ icon, label, onPress, iconColor }: any) => (
-  <TouchableOpacity onPress={onPress} className="items-center w-[76px]">
-    <View className="h-[60px] w-[60px] rounded-full bg-surface border border-border items-center justify-center mb-2 shadow-sm">
+// COMPONENTE MOVIDO PARA FORA: Evita bugs de re-renderização e perda de referência do hook de cor
+const QuickAction = ({ icon, label, onPress, iconColor, styles }: any) => (
+  <TouchableOpacity onPress={onPress} style={styles.quickActionItem}>
+    <View style={styles.quickActionCircle}>
       <Feather name={icon} size={22} color={iconColor} />
     </View>
-    <Text className="text-[12px] font-bold text-text-main text-center leading-tight" numberOfLines={2}>
+    <Text style={styles.quickActionLabel} numberOfLines={2}>
       {label}
     </Text>
   </TouchableOpacity>
@@ -36,6 +35,9 @@ const QuickAction = ({ icon, label, onPress, iconColor }: any) => (
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
+  
+  // ✅ GERA OS ESTILOS DINAMICAMENTE
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
   const [userName, setUserName] = useState("Carregando...");
   const [isBalanceVisible, setIsBalanceVisible] = useState(true);
@@ -45,19 +47,11 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [transactionToDelete, setTransactionToDelete] =
-    useState<Transaction | null>(null);
+  const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
+  
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  
   const [isDeleting, setIsDeleting] = useState(false);
-
-  const [isThemeTransitioning, setIsThemeTransitioning] = useState(false);
-
-  useEffect(() => {
-    setIsThemeTransitioning(true);
-    const timeout = setTimeout(() => {
-      setIsThemeTransitioning(false);
-    }, 150);
-    return () => clearTimeout(timeout);
-  }, [colors.background]);
 
   useFocusEffect(
     useCallback(() => {
@@ -103,6 +97,11 @@ export default function HomeScreen() {
       await apiFetch(`/transactions/${transactionToDelete.id}`, {
         method: "DELETE",
       });
+      
+      if (selectedTransaction?.id === transactionToDelete.id) {
+        setSelectedTransaction(null);
+      }
+      
       await fetchTransactions();
     } catch (error) {
       console.error(error);
@@ -189,18 +188,22 @@ export default function HomeScreen() {
   }, [transactions, currentDate]);
 
   const formatCurrency = (value: number) => value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const monthName = currentDate.toLocaleString("pt-BR", {
-    month: "long",
-    year: "numeric",
-  });
+  const monthName = currentDate.toLocaleString("pt-BR", { month: "long", year: "numeric" });
+
+  const formatDetailedDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString("pt-BR", {
+      day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit",
+    });
+  };
 
   const isMonthPositive = dashboardData.balancoDoMes >= 0;
   const balancoMesAbsoluto = Math.abs(dashboardData.balancoDoMes);
 
   return (
-    <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView
-        contentContainerClassName="px-6 pb-40"
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl 
@@ -211,23 +214,17 @@ export default function HomeScreen() {
           />
         }
       >
-        <View className="mb-6 flex-row items-center justify-between pt-5">
+        {/* CABEÇALHO */}
+        <View style={styles.header}>
           <View>
-            <Text className="mb-0.5 text-[13px] font-medium text-text-muted">
-              Bem-vindo,
-            </Text>
-            <Text className="text-[20px] font-bold tracking-tight text-text-main">
-              {userName}
-            </Text>
+            <Text style={styles.welcomeText}>Bem-vindo,</Text>
+            <Text style={styles.userNameText}>{userName}</Text>
           </View>
-          <View className="flex-row gap-3">
-            <TouchableOpacity
-              onPress={handleLockScreen}
-              className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface shadow-sm"
-            >
+          <View style={styles.headerActions}>
+            <TouchableOpacity onPress={handleLockScreen} style={styles.iconButton}>
               <Feather name="lock" size={18} color={colors.primary} />
             </TouchableOpacity>
-            <TouchableOpacity className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface shadow-sm">
+            <TouchableOpacity onPress={() => router.push('/notifications' as any)} style={styles.iconButton}>
               <Feather name="bell" size={18} color={colors.textMain} />
             </TouchableOpacity>
           </View>
@@ -237,164 +234,168 @@ export default function HomeScreen() {
           <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} />
         ) : (
           <>
-            <View className="mb-6">
-              <Text className="mb-2 text-[12px] font-bold uppercase tracking-[1.5px] text-text-muted">
-                Balanço geral
-              </Text>
-              <View className="flex-row items-start justify-between">
-                <View className="flex-1 justify-center">
+            {/* BALANÇO GERAL */}
+            <View style={styles.balanceSection}>
+              <Text style={styles.sectionLabel}>Balanço geral</Text>
+              <View style={styles.balanceRow}>
+                <View style={styles.balanceColumn}>
                   {isBalanceVisible ? (
-                    <Text
-                      className={`text-[28.5px] font-bold tracking-tight ${dashboardData.saldoGeral < 0 ? "text-danger" : "text-text-main"}`}
-                      style={{ fontVariant: ["tabular-nums"] }}
+                    <Text 
+                      style={[styles.balanceTotalText, { color: dashboardData.saldoGeral < 0 ? colors.danger : colors.textMain }]}
                       numberOfLines={1}
                       adjustsFontSizeToFit
                     >
-                      <Text className="mr-1 text-[28px] font-medium text-text-muted">R$ </Text>
+                      <Text style={styles.currencySymbol}>R$ </Text>
                       {formatCurrency(dashboardData.saldoGeral)}
                     </Text>
                   ) : (
-                    <Text className="mt-1 text-[30px] font-bold tracking-tight text-text-main">••••••••</Text>
+                    <Text style={styles.hiddenBalanceText}>••••••••</Text>
                   )}
 
-                  <View className={`mt-2 flex-row items-center self-start rounded-full px-2.5 py-1 ${isMonthPositive ? 'bg-primary/10' : 'bg-danger/10'}`}>
+                  <View style={[styles.monthBadge, { backgroundColor: isMonthPositive ? colors.primary + '1A' : colors.danger + '1A' }]}>
                     <Feather name={isMonthPositive ? "trending-up" : "trending-down"} size={12} color={isMonthPositive ? colors.primary : colors.danger} />
-                    <Text className={`ml-1.5 text-[12px] font-bold ${isMonthPositive ? 'text-primary' : 'text-danger'}`}>
+                    <Text style={[styles.monthBadgeText, { color: isMonthPositive ? colors.primary : colors.danger }]}>
                       Mês atual: {isBalanceVisible ? `${isMonthPositive ? '+' : '-'} R$ ${formatCurrency(balancoMesAbsoluto)}` : "••••"}
                     </Text>
                   </View>
                 </View>
 
                 <TouchableOpacity
-                  className="ml-4 mt-1 h-12 w-12 items-center justify-center rounded-full border border-border bg-surface shadow-sm"
+                  style={styles.eyeButton}
                   onPress={() => setIsBalanceVisible(!isBalanceVisible)}
-                  hitSlop={15}
+                  hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
                 >
                   <Feather name={isBalanceVisible ? "eye" : "eye-off"} size={20} color={colors.primary} />
                 </TouchableOpacity>
               </View>
             </View>
 
-            {/* AÇÕES RÁPIDAS (ESTILO NUBANK) */}
-            <View className="mb-8 -mx-6">
+            {/* AÇÕES RÁPIDAS */}
+            <View style={styles.quickActionsSection}>
               <ScrollView 
                 horizontal 
                 showsHorizontalScrollIndicator={false} 
-                contentContainerStyle={{ paddingHorizontal: 24, gap: 8 }}
+                contentContainerStyle={styles.quickActionsScrollContent}
               >
-                <QuickAction icon="plus" label="Nova Transação" onPress={() => router.push('/new-transaction')} iconColor={colors.textMain} />
-                {/* ✅ O NOVO BOTÃO VIAGENS AQUI */}
-                <QuickAction icon="map" label="Viagens" onPress={() => router.push('/travels')} iconColor={colors.textMain} />
-                <QuickAction icon="trending-up" label="Simulador" onPress={() => router.push('/simulation')} iconColor={colors.textMain} />
-                <QuickAction icon="target" label="Minhas Metas" onPress={() => router.push('/goals')} iconColor={colors.textMain} />
-                <QuickAction icon="pie-chart" label="Categorias" onPress={() => router.push('/new-category')} iconColor={colors.textMain} />
+                {/* ✅ REQUISITO 28: BOTÃO DE CARTÕES ADICIONADO AQUI NO LUGAR DA NOVA TRANSAÇÃO */}
+                <QuickAction styles={styles} icon="credit-card" label="Cartões" onPress={() => router.push('/credit-cards')} iconColor={colors.textMain} />
+                <QuickAction styles={styles} icon="map" label="Viagens" onPress={() => router.push('/travels')} iconColor={colors.textMain} />
+                <QuickAction styles={styles} icon="trending-up" label="Simulador" onPress={() => router.push('/simulation')} iconColor={colors.textMain} />
+                <QuickAction styles={styles} icon="target" label="Minhas Metas" onPress={() => router.push('/goals')} iconColor={colors.textMain} />
+                <QuickAction styles={styles} icon="activity" label="Mercado" onPress={() => router.push('/stocks')} iconColor={colors.textMain} />
+                <QuickAction styles={styles} icon="pie-chart" label="Categorias" onPress={() => router.push('/new-category')} iconColor={colors.textMain} />
               </ScrollView>
             </View>
 
-            <View className="mb-6 flex-row items-center justify-between rounded-full border border-border bg-surface px-4 py-2 shadow-sm">
-              <TouchableOpacity onPress={() => changeMonth("prev")} className="p-2">
+            {/* SELETOR DE MÊS */}
+            <View style={styles.monthSelectorCard}>
+              <TouchableOpacity onPress={() => changeMonth("prev")} style={{ padding: 8 }}>
                 <Feather name="chevron-left" size={20} color={colors.primary} />
               </TouchableOpacity>
-              <Text className="font-bold capitalize text-text-main">{monthName}</Text>
-              <TouchableOpacity onPress={() => changeMonth("next")} className="p-2">
+              <Text style={styles.monthSelectorText}>{monthName}</Text>
+              <TouchableOpacity onPress={() => changeMonth("next")} style={{ padding: 8 }}>
                 <Feather name="chevron-right" size={20} color={colors.primary} />
               </TouchableOpacity>
             </View>
 
-            <View className="mb-8 flex-row justify-between">
-              <View className="mr-2 flex-1 rounded-2xl border border-border bg-surface p-4 shadow-sm">
-                <View className="mb-3 flex-row items-center">
-                  <View className="bg-primary/10 h-8 w-8 items-center justify-center rounded-full">
+            {/* ENTRADAS E SAÍDAS CARDS */}
+            <View style={styles.summaryCardsRow}>
+              <View style={[styles.summaryCard, { marginRight: 8 }]}>
+                <View style={styles.summaryCardHeader}>
+                  <View style={[styles.summaryIconWrapper, { backgroundColor: colors.primary + '1A' }]}>
                     <Feather name="arrow-up-right" color={colors.primary} size={16} />
                   </View>
-                  <Text className="ml-2 text-[11px] font-bold uppercase tracking-wider text-text-muted">Entradas</Text>
+                  <Text style={styles.summaryCardLabel}>Entradas</Text>
                 </View>
-                <Text className="text-[18px] font-bold text-text-main">
+                <Text style={styles.summaryCardValue}>
                   {isBalanceVisible ? `R$ ${formatCurrency(dashboardData.totalIncomeMonth)}` : "••••"}
                 </Text>
               </View>
 
-              <View className="ml-2 flex-1 rounded-2xl border border-border bg-surface p-4 shadow-sm">
-                <View className="mb-3 flex-row items-center">
-                  <View className="bg-danger/10 h-8 w-8 items-center justify-center rounded-full">
+              <View style={[styles.summaryCard, { marginLeft: 8 }]}>
+                <View style={styles.summaryCardHeader}>
+                  <View style={[styles.summaryIconWrapper, { backgroundColor: colors.danger + '1A' }]}>
                     <Feather name="arrow-down-right" color={colors.danger} size={16} />
                   </View>
-                  <Text className="ml-2 text-[11px] font-bold uppercase tracking-wider text-text-muted">Saídas</Text>
+                  <Text style={styles.summaryCardLabel}>Saídas</Text>
                 </View>
-                <Text className="text-[18px] font-bold text-text-main">
+                <Text style={styles.summaryCardValue}>
                   {isBalanceVisible ? `R$ ${formatCurrency(dashboardData.totalExpenseMonth)}` : "••••"}
                 </Text>
               </View>
             </View>
 
-            <View className="mb-8 rounded-[24px] border border-border bg-surface p-6 shadow-sm">
-              <View className="mb-5 flex-row items-end justify-between">
-                <Text className="text-[16px] font-bold text-text-main">Gastos de {monthName.split(" ")[0]}</Text>
+            {/* GRÁFICO DE PIZZA */}
+            <View style={styles.chartCard}>
+              <View style={styles.chartHeader}>
+                <Text style={styles.chartTitle}>Gastos de {monthName.split(" ")[0]}</Text>
               </View>
               {dashboardData.chartData.length > 0 ? (
-                <View className="flex-row items-center justify-between">
-                  <View className="items-center justify-center">
-                    {isThemeTransitioning ? (
-                      <View style={{ width: 130, height: 130, alignItems: "center", justifyContent: "center" }}>
-                        <ActivityIndicator color={colors.primary} />
-                      </View>
-                    ) : (
-                      <PieChart
-                        data={dashboardData.chartData}
-                        donut
-                        innerRadius={45}
-                        radius={65}
-                        innerCircleColor="transparent"
-                        centerLabelComponent={() => (
-                          <View className="items-center justify-center">
-                            <Text className="text-[10px] font-bold tracking-wider text-text-main">TOTAL</Text>
-                            <Text className="mt-0.5 text-[14px] font-bold text-text-main">
-                              {isBalanceVisible ? `R$ ${formatCurrency(dashboardData.totalExpenseMonth)}` : "••••"}
-                            </Text>
-                          </View>
-                        )}
-                      />
-                    )}
+                <View style={styles.chartBody}>
+                  <View style={styles.chartWrapper}>
+                    <PieChart
+                      key={colors.background}
+                      data={dashboardData.chartData}
+                      donut
+                      innerRadius={45}
+                      radius={65}
+                      innerCircleColor="transparent"
+                      centerLabelComponent={() => (
+                        <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+                          <Text style={styles.chartCenterLabel}>TOTAL</Text>
+                          <Text style={styles.chartCenterValue}>
+                            {isBalanceVisible ? `R$ ${formatCurrency(dashboardData.totalExpenseMonth)}` : "••••"}
+                          </Text>
+                        </View>
+                      )}
+                    />
                   </View>
-                  <View className="ml-6 flex-1 justify-center">
+                  <View style={styles.legendContainer}>
                     {dashboardData.chartData.slice(0, 4).map((item, index) => (
-                      <View key={index} className="flex-row items-center justify-between py-1.5">
-                        <View className="flex-row items-center">
-                          <View className="mr-3 h-3 w-3 rounded-full" style={{ backgroundColor: item.color }} />
-                          <Text className="text-[13px] font-medium text-text-main" numberOfLines={1} style={{ maxWidth: 80 }}>
+                      <View key={index} style={styles.legendRow}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                          <View style={[styles.legendDot, { backgroundColor: item.color }]} />
+                          <Text style={styles.legendText} numberOfLines={1}>
                             {item.label}
                           </Text>
                         </View>
-                        <Text className="text-[13px] font-bold text-text-muted">{item.percent}</Text>
+                        <Text style={styles.legendPercent}>{item.percent}</Text>
                       </View>
                     ))}
                   </View>
                 </View>
               ) : (
-                <View className="items-center justify-center py-4">
-                  <Text className="text-[13px] font-medium text-text-muted">Sem despesas neste mês.</Text>
+                <View style={styles.chartEmpty}>
+                  <Text style={{ fontSize: 13, fontWeight: '500', color: colors.textMuted }}>Sem despesas neste mês.</Text>
                 </View>
               )}
             </View>
 
+            {/* ÚLTIMAS TRANSAÇÕES */}
             <View>
-              <View className="mb-4 flex-row items-center justify-between">
-                <Text className="text-[18px] font-bold text-text-main">Últimas Transações</Text>
+              <View style={styles.listHeader}>
+                <Text style={styles.listTitle}>Últimas Transações</Text>
                 {transactions.length > 5 && (
-                  <TouchableOpacity onPress={() => router.push("/all-transactions")} className="bg-border/50 rounded-full px-3 py-1.5">
-                    <Text className="text-[12px] font-bold text-primary">Ver todas</Text>
+                  <TouchableOpacity onPress={() => router.push("/all-transactions")} style={[styles.seeAllButton, { backgroundColor: colors.border + '80' }]}>
+                    <Text style={[styles.seeAllText, { color: colors.primary }]}>Ver todas</Text>
                   </TouchableOpacity>
                 )}
               </View>
               <View>
                 {transactions.length === 0 ? (
-                  <Text className="py-4 text-center font-semibold text-text-muted">O seu histórico está vazio.</Text>
+                  <Text style={styles.emptyListText}>O seu histórico está vazio.</Text>
                 ) : (
                   transactions
                     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
                     .slice(0, 5)
                     .map((transaction) => (
-                      <TransactionCard key={transaction.id} item={transaction} isBalanceVisible={isBalanceVisible} onLongPress={() => setTransactionToDelete(transaction)} />
+                      <TransactionCard 
+                        key={transaction.id} 
+                        item={transaction} 
+                        isBalanceVisible={isBalanceVisible} 
+                        onLongPress={() => setTransactionToDelete(transaction)} 
+                        onPress={() => setSelectedTransaction(transaction)} 
+                      />
                     ))
                 )}
               </View>
@@ -402,6 +403,111 @@ export default function HomeScreen() {
           </>
         )}
       </ScrollView>
+
+      {/* MODAL DE DETALHES DA TRANSAÇÃO */}
+      <Modal
+        visible={!!selectedTransaction}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelectedTransaction(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <TouchableOpacity
+            style={{ flex: 1 }}
+            activeOpacity={1}
+            onPress={() => setSelectedTransaction(null)}
+          />
+          <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom + 20, 40) }]}>
+            
+            <View style={styles.modalDragIndicator} />
+
+            {selectedTransaction && (
+              <View>
+                {/* Header: Ícone e Categoria */}
+                <View style={styles.modalCatHeader}>
+                  <View style={[
+                    styles.modalCatIconWrapper, 
+                    {
+                      backgroundColor: selectedTransaction.categoryColor ? `${selectedTransaction.categoryColor}15` : colors.border,
+                      borderColor: selectedTransaction.categoryColor ? `${selectedTransaction.categoryColor}30` : colors.border,
+                    }
+                  ]}>
+                    <Feather
+                      name={(selectedTransaction.categoryIcon as any) || (selectedTransaction.type === "INCOME" ? "arrow-up-circle" : "arrow-down-circle")}
+                      size={22}
+                      color={selectedTransaction.categoryColor || colors.textMuted}
+                    />
+                  </View>
+                  <Text style={styles.modalCatName}>
+                    {selectedTransaction.categoryName || (selectedTransaction.type === "INCOME" ? "Receita" : "Despesa")}
+                  </Text>
+                </View>
+
+                {/* Valor */}
+                <View style={styles.modalValueContainer}>
+                  <Text style={[styles.modalValue, { color: selectedTransaction.type === "EXPENSE" ? colors.danger : colors.primary }]}>
+                    {selectedTransaction.type === "EXPENSE" ? "-" : "+"} R$ {formatCurrency(selectedTransaction.amount)}
+                  </Text>
+                  {selectedTransaction.originalCurrency && selectedTransaction.originalCurrency !== "BRL" && (
+                    <Text style={styles.modalOriginalValue}>
+                      Valor original: {selectedTransaction.originalAmount} {selectedTransaction.originalCurrency}
+                    </Text>
+                  )}
+                </View>
+
+                {/* Detalhes Textuais */}
+                <View style={styles.modalDetailsList}>
+                  <View>
+                    <Text style={styles.modalDetailLabel}>Descrição</Text>
+                    <Text style={styles.modalDetailText} numberOfLines={0}>
+                      {selectedTransaction.description}
+                    </Text>
+                  </View>
+
+                  <View>
+                    <Text style={styles.modalDetailLabel}>Data e Hora</Text>
+                    <Text style={[styles.modalDetailText, { fontSize: 15, textTransform: 'capitalize' }]}>
+                      {formatDetailedDate(selectedTransaction.date)}
+                    </Text>
+                  </View>
+
+                  {selectedTransaction.type === "EXPENSE" && selectedTransaction.splitWithCount && selectedTransaction.splitWithCount > 1 && (
+                    <View style={[styles.splitBadge, { backgroundColor: colors.primary + '1A', borderColor: colors.primary + '33' }]}>
+                      <Feather name="users" size={20} color={colors.primary} style={{ marginRight: 12 }} />
+                      <View>
+                        <Text style={{ fontWeight: 'bold', color: colors.primary }}>Conta Dividida</Text>
+                        <Text style={{ fontSize: 12, color: colors.primary, opacity: 0.8 }}>
+                          Dividido com mais {selectedTransaction.splitWithCount - 1} pessoa(s).
+                        </Text>
+                      </View>
+                    </View>
+                  )}
+                </View>
+
+                {/* Botões de Ação */}
+                <View style={styles.modalActionsRow}>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => setSelectedTransaction(null)}
+                    style={styles.btnSecondary}
+                  >
+                    <Text style={{ fontWeight: 'bold', color: colors.textMain }}>Fechar</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => setTransactionToDelete(selectedTransaction)}
+                    style={[styles.btnDanger, { backgroundColor: colors.danger + '1A', borderColor: colors.danger + '33' }]}
+                  >
+                    <Feather name="trash-2" size={18} color={colors.danger} style={{ marginRight: 8 }} />
+                    <Text style={{ fontWeight: 'bold', color: colors.danger }}>Apagar</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
 
       <CustomAlert
         visible={!!transactionToDelete}

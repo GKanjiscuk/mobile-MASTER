@@ -1,100 +1,49 @@
-import React from 'react';
-import { Modal, View, Text, TouchableOpacity, TouchableWithoutFeedback } from 'react-native';
+import React, { useMemo } from 'react';
+import { Modal, View, Text, TouchableOpacity, TouchableWithoutFeedback, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useThemeColors } from '../../hooks/use-theme-colors';
 
-interface CustomAlertProps {
-  visible: boolean;
-  title: string;
-  message: string;
-  type: 'success' | 'error' | 'warning' | 'confirm'; 
-  onClose: () => void;
-  onConfirm?: () => void; 
-  confirmText?: string;
-  cancelText?: string;
-}
+interface CustomAlertProps { visible: boolean; title: string; message: string; type: 'success' | 'error' | 'warning' | 'confirm'; onClose: () => void; onConfirm?: () => void; confirmText?: string; cancelText?: string; }
 
-export function CustomAlert({ 
-  visible, title, message, type, onClose, onConfirm, confirmText = "Confirmar", cancelText = "Cancelar" 
-}: CustomAlertProps) {
-  
+export function CustomAlert({ visible, title, message, type, onClose, onConfirm, confirmText = "Confirmar", cancelText = "Cancelar" }: CustomAlertProps) {
   const colors = useThemeColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
-
-  const iconColors = {
-    success: colors.primary,
-    error: colors.danger,
-    warning: '#FF9F0A', 
-    confirm: colors.danger, 
+  const config = {
+    success: { color: colors.primary, icon: 'check-circle' },
+    error: { color: colors.danger, icon: 'x-circle' },
+    warning: { color: '#FF9F0A', icon: 'alert-triangle' },
+    confirm: { color: colors.danger, icon: 'trash-2' },
   };
 
-
-  const bgClasses = {
-    success: 'bg-primary',
-    error: 'bg-danger',
-    warning: 'bg-[#FF9F0A]',
-    confirm: 'bg-danger', 
-  };
-
-  const bgLightClasses = {
-    success: 'bg-primary/20',
-    error: 'bg-danger/20',
-    warning: 'bg-[#FF9F0A]/20',
-    confirm: 'bg-danger/20', 
-  };
-
-  const icons = {
-    success: 'check-circle',
-    error: 'x-circle',
-    warning: 'alert-triangle',
-    confirm: 'trash-2', 
-  };
+  const activeConfig = config[type];
 
   return (
     <Modal visible={visible} transparent animationType="fade">
       <TouchableWithoutFeedback onPress={onClose}>
-        <View className="flex-1 justify-center items-center px-6" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
+        <View style={styles.overlay}>
           <TouchableWithoutFeedback>
-            <View className="bg-surface w-full rounded-3xl p-6 items-center border border-border shadow-xl">
-              
-              <View className={`w-16 h-16 rounded-full items-center justify-center mb-4 ${bgLightClasses[type]}`}>
-                {/* AQUI ESTAVA O ERRO! Trocámos className por color={} passando o HEX direto */}
-                <Feather name={icons[type] as any} size={32} color={iconColors[type]} />
+            <View style={styles.content}>
+              <View style={[styles.iconWrapper, { backgroundColor: activeConfig.color + '20' }]}>
+                <Feather name={activeConfig.icon as any} size={32} color={activeConfig.color} />
               </View>
-
-              <Text className="text-text-main text-[20px] font-bold text-center mb-2">
-                {title}
-              </Text>
+              <Text style={styles.title}>{title}</Text>
+              <Text style={styles.message}>{message}</Text>
               
-              <Text className="text-text-muted text-[14px] text-center mb-8">
-                {message}
-              </Text>
-
               {type === 'confirm' ? (
-                <View className="flex-row gap-3 w-full">
-                  <TouchableOpacity 
-                    onPress={onClose}
-                    className="flex-1 h-12 bg-background border border-border rounded-xl items-center justify-center"
-                  >
-                    <Text className="text-text-main font-bold">{cancelText}</Text>
+                <View style={styles.buttonRow}>
+                  <TouchableOpacity onPress={onClose} style={styles.cancelButton}>
+                    <Text style={styles.cancelText}>{cancelText}</Text>
                   </TouchableOpacity>
-                  
-                  <TouchableOpacity 
-                    onPress={onConfirm}
-                    className={`flex-1 h-12 rounded-xl items-center justify-center ${bgClasses[type]}`}
-                  >
-                    <Text className="text-white font-bold">{confirmText}</Text>
+                  <TouchableOpacity onPress={onConfirm} style={[styles.confirmButton, { backgroundColor: activeConfig.color }]}>
+                    <Text style={styles.confirmText}>{confirmText}</Text>
                   </TouchableOpacity>
                 </View>
               ) : (
-                <TouchableOpacity 
-                  onPress={onClose}
-                  className={`w-full h-12 rounded-xl items-center justify-center ${bgClasses[type]}`}
-                >
-                  <Text className="text-white font-bold">Entendi</Text>
+                <TouchableOpacity onPress={onClose} style={[styles.fullButton, { backgroundColor: activeConfig.color }]}>
+                  <Text style={styles.confirmText}>Entendi</Text>
                 </TouchableOpacity>
               )}
-              
             </View>
           </TouchableWithoutFeedback>
         </View>
@@ -102,3 +51,17 @@ export function CustomAlert({
     </Modal>
   );
 }
+
+const createStyles = (colors: any) => StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, backgroundColor: 'rgba(0,0,0,0.6)' },
+  content: { backgroundColor: colors.surface, width: '100%', borderRadius: 24, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: colors.border, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 10, elevation: 10 },
+  iconWrapper: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  title: { color: colors.textMain, fontSize: 20, fontWeight: 'bold', textAlign: 'center', marginBottom: 8 },
+  message: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginBottom: 32 },
+  buttonRow: { flexDirection: 'row', gap: 12, width: '100%' },
+  cancelButton: { flex: 1, height: 48, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  cancelText: { color: colors.textMain, fontWeight: 'bold' },
+  confirmButton: { flex: 1, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  confirmText: { color: '#FFFFFF', fontWeight: 'bold' },
+  fullButton: { width: '100%', height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+});
